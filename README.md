@@ -6,16 +6,6 @@
 
 **English**: GSD (Get Shit Done) is a spec-driven workflow for AI coding agents. This repo adapts its core loop into three independent WorkBuddy skills — `gsd-min` / `gsd-standard` / `gsd-full`, all at v1.0.2, sharing one plain-Markdown `.planning/` convention. MIT licensed.
 
-## 解决什么
-
-AI 写代码的三个常见翻车点，对应三道防线：
-
-| 翻车点 | GSD 的答案 |
-|---|---|
-| 会话越滚越长，模型开始忘事、跑偏、自相矛盾 | 重活派给干净上下文的子代理，主会话只做编排与落盘 |
-| 会话一断，进度跟着聊天记录一起蒸发 | 每步结论写进 `.planning/`，换会话读 `STATE.md` 接着干 |
-| 「做完了」全凭一张嘴 | 验收逐条 UAT：1 问 = 1 条验收项，没实测的不许写通过 |
-
 ## 工作方式
 
 每个阶段走同一套五步循环：
