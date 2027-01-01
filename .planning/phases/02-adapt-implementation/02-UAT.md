@@ -10,3 +10,5 @@
 | 脚本三命令（init-check / state-check / next）与边界测试通过 | pass | 本仓库 exit 0；无 .planning 与坏 STATE 用例结果符合退出码约定 |
 | 既有 skill 保留未动 | pass | 文件时间戳与大小未变 |
 | 运行时加载确认（技能列表出现 `gsd`） | 留待 Phase 03 | 用户确认：本会话技能列表已固定，无法验证；作为 Phase 03 首项在新会话确认 |
+
+- 关联需求：IMPL-01（供 full 档 coverage 追踪）

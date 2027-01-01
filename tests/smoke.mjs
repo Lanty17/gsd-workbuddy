@@ -1,0 +1,407 @@
+#!/usr/bin/env node
+// tests/smoke.mjs — zero-dependency smoke tests for the three gsd skill tiers.
+// Run: node tests/smoke.mjs   (exit 0 all pass / exit 1 any failure)
+
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const SKILL = join(ROOT, 'skill');
+const tmpDirs = [];
+let passed = 0;
+let failed = 0;
+const failures = [];
+let currentGroup = '';
+
+function group(name, fn) {
+  currentGroup = name;
+  const before = failed;
+  try {
+    fn();
+  } catch (e) {
+    failed++;
+    failures.push(`[${name}] 例外：${e && e.stack ? e.stack.split('\n')[0] : e}`);
+  }
+  console.log(`${failed === before ? '✓' : '✗'} ${name}`);
+}
+
+function check(name, cond, detail = '') {
+  if (cond) passed++;
+  else {
+    failed++;
+    failures.push(`[${currentGroup}] ${name}${detail ? ' — ' + detail : ''}`);
+  }
+}
+
+function eq(name, actual, expected) {
+  check(name, actual === expected, `实际=${JSON.stringify(actual)} 期望=${JSON.stringify(expected)}`);
+}
+
+function mkTemp(prefix = 'gsd-smoke-') {
+  const d = mkdtempSync(join(tmpdir(), prefix));
+  tmpDirs.push(d);
+  return d;
+}
+
+function write(p, content) {
+  mkdirSync(dirname(p), { recursive: true });
+  writeFileSync(p, content, 'utf8');
+}
+
+function listFiles(dir) {
+  const out = [];
+  (function walk(d, rel) {
+    for (const name of readdirSync(d)) {
+      const fp = join(d, name);
+      const r = rel ? `${rel}/${name}` : name;
+      if (statSync(fp).isDirectory()) walk(fp, r);
+      else out.push(r);
+    }
+  })(dir, '');
+  return out.sort();
+}
+
+function runNode(script, args, cwd = ROOT) {
+  const r = spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8' });
+  return { code: r.status, stdout: r.stdout || '', stderr: r.stderr || '', out: (r.stdout || '') + (r.stderr || '') };
+}
+
+function readSkillFrontmatter(tier) {
+  const md = readFileSync(join(SKILL, `gsd-${tier}`, 'SKILL.md'), 'utf8');
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(md);
+  const fm = {};
+  if (m) {
+    for (const line of m[1].split(/\r?\n/)) {
+      const mm = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(line);
+      if (mm) fm[mm[1]] = mm[2].trim().replace(/^"(.*)"$/, '$1');
+    }
+  }
+  return { md, fm };
+}
+
+// ---------- fixtures ----------
+const PROJECT_MD = '# 项目：演示\n\n## 目标\n演示 GSD full 闭环\n\n## 成功标准\n- 可运行\n';
+const REQ_DONE = '# 需求\n\n| 编号 | 需求 | 优先级 | 状态 |\n|---|---|---|---|\n| DEMO-01 | 演示功能 | 高 | 完成 |\n';
+const ROADMAP_DONE = '# 路线图\n\n| 阶段 | 名称 | 目标 | 状态 |\n|---|---|---|---|\n| 01 | demo | 演示功能 | 完成 |\n\n## 阶段 01：演示\n- 交付物：功能\n- 验收标准：可用\n';
+function stateMd(step = 'done') {
+  return `# 状态\n\n- 当前阶段：01\n- 当前步骤：${step}\n- 更新时间：2027-01-01\n\n## 已完成\n- [x] 演示\n\n## 下一步\n- 无\n\n## 关键决策\n- 无\n\n## 未决问题\n- 无\n`;
+}
+const CONTEXT_MD = '# Phase 01 上下文\n\n## 目标\n演示\n\n## 决策\n- 直接做：小\n\n## 约束\n- 无\n\n## 非目标\n- 无\n';
+const PLAN_MD = '# Phase 01 计划\n\n## 任务 1：实现 DEMO-01\n- 依赖：无\n- 文件：`a.txt`\n- 步骤：\n  1. 做\n- 验收：存在\n\n## 执行方式\n- 判定：主会话直接做\n- 子代理：无\n- 理由：单文件\n';
+const SUMMARY_MD = '# Phase 01 执行摘要\n\n- 完成时间：2027-01-01\n- 改动文件：`a.txt`\n- 子代理：无\n- 结果：完成\n- 遗留问题：无\n';
+const VERIFICATION_MD =
+  '# Phase 01 执行核查\n\n- 核查时间：2027-01-01\n\n| 核查项 | 类型 | 方式 | 结果 | 证据 |\n|---|---|---|---|---|\n| DEMO-01 实现 | 需求 | auto | pass | 单测 6/6 |\n| 人工体验确认 | 验收标准 | human | pass | 待用户确认 |\n\n## 缺口清单\n- 无\n';
+const UAT_MD = '# Phase 01 验收\n\n- 验收时间：2027-01-01\n- 确认方式：AskUserQuestion（2 条 / 1 轮）\n\n| 验收项 | 结果 | 备注 |\n|---|---|---|\n| 功能可用 | pass | 无 |\n';
+
+function fixtureComplete() {
+  const root = mkTemp('gsd-complete-');
+  const pd = join(root, '.planning');
+  write(join(pd, 'PROJECT.md'), PROJECT_MD);
+  write(join(pd, 'REQUIREMENTS.md'), REQ_DONE);
+  write(join(pd, 'ROADMAP.md'), ROADMAP_DONE);
+  write(join(pd, 'STATE.md'), stateMd('done'));
+  const ph = join(pd, 'phases', '01-demo');
+  write(join(ph, '01-CONTEXT.md'), CONTEXT_MD);
+  write(join(ph, '01-01-PLAN.md'), PLAN_MD);
+  write(join(ph, '01-01-SUMMARY.md'), SUMMARY_MD);
+  write(join(ph, '01-VERIFICATION.md'), VERIFICATION_MD);
+  write(join(ph, '01-UAT.md'), UAT_MD);
+  return root;
+}
+
+function fixtureGap() {
+  const root = mkTemp('gsd-gap-');
+  const pd = join(root, '.planning');
+  write(join(pd, 'PROJECT.md'), PROJECT_MD);
+  write(join(pd, 'REQUIREMENTS.md'), '# 需求\n\n| 编号 | 需求 | 优先级 | 状态 |\n|---|---|---|---|\n| DEMO-01 | 完成但未验证 | 高 | 完成 |\n| DEMO-02 | 进行中 | 中 | 进行中 |\n');
+  write(join(pd, 'ROADMAP.md'), ROADMAP_DONE);
+  write(join(pd, 'STATE.md'), stateMd('verify'));
+  const ph = join(pd, 'phases', '01-demo');
+  write(join(ph, '01-CONTEXT.md'), CONTEXT_MD);
+  write(join(ph, '01-01-PLAN.md'), PLAN_MD + '\n- 需求：DEMO-01、DEMO-02\n');
+  write(join(ph, '01-01-SUMMARY.md'), SUMMARY_MD);
+  return root;
+}
+
+function skillScript(tier) {
+  return join(SKILL, `gsd-${tier}`, 'scripts', 'gsd.mjs');
+}
+
+// ---------- group 1: structure ----------
+const EXPECTED = {
+  min: ['SKILL.md'],
+  standard: [
+    'SKILL.md', 'README.md',
+    'references/loop.md', 'references/subagents.md', 'references/state-and-files.md', 'references/recovery.md',
+    'templates/PROJECT.md', 'templates/REQUIREMENTS.md', 'templates/ROADMAP.md', 'templates/STATE.md',
+    'templates/CONTEXT.md', 'templates/RESEARCH.md', 'templates/PLAN.md', 'templates/SUMMARY.md',
+    'templates/VERIFICATION.md', 'templates/UAT.md',
+    'scripts/gsd.mjs',
+  ],
+  full: [
+    'SKILL.md', 'README.md',
+    'references/loop.md', 'references/subagents.md', 'references/state-and-files.md',
+    'references/config.md', 'references/components.md', 'references/recovery.md',
+    'templates/PROJECT.md', 'templates/REQUIREMENTS.md', 'templates/ROADMAP.md', 'templates/STATE.md',
+    'templates/CONTEXT.md', 'templates/RESEARCH.md', 'templates/PLAN.md', 'templates/VALIDATION.md',
+    'templates/SUMMARY.md', 'templates/VERIFICATION.md', 'templates/UAT.md', 'templates/UI-SPEC.md',
+    'templates/config.json', 'templates/MILESTONES.md',
+    'scripts/gsd.mjs',
+  ],
+};
+for (const k of Object.keys(EXPECTED)) EXPECTED[k].sort();
+
+group('组 1 结构：三档文件集合与规格一致', () => {
+  for (const tier of ['min', 'standard', 'full']) {
+    const dir = join(SKILL, `gsd-${tier}`);
+    check(`skill/gsd-${tier} 存在`, existsSync(dir));
+    if (!existsSync(dir)) continue;
+    const actual = listFiles(dir);
+    eq(`gsd-${tier} 文件集合`, JSON.stringify(actual), JSON.stringify(EXPECTED[tier]));
+  }
+  check('skill/gsd 旧目录已不存在', !existsSync(join(SKILL, 'gsd')));
+  const dirs = readdirSync(SKILL).filter((n) => statSync(join(SKILL, n)).isDirectory()).sort();
+  eq('skill/ 下只有三档目录', JSON.stringify(dirs), JSON.stringify(['gsd-full', 'gsd-min', 'gsd-standard']));
+});
+
+// ---------- group 2: frontmatter ----------
+group('组 2 frontmatter：必填键 / 版本 / 档位区分', () => {
+  const REQUIRED_KEYS = ['name', 'description', 'description_zh', 'description_en', 'version', 'display_name', 'display_name_en', 'visibility'];
+  const DISPLAY = { min: 'GSD Min', standard: 'GSD Standard', full: 'GSD Full' };
+  for (const tier of ['min', 'standard', 'full']) {
+    const { fm } = readSkillFrontmatter(tier);
+    eq(`gsd-${tier} name`, fm.name, `gsd-${tier}`);
+    eq(`gsd-${tier} version`, fm.version, '1.0.0');
+    eq(`gsd-${tier} display_name`, fm.display_name, DISPLAY[tier]);
+    for (const k of REQUIRED_KEYS) check(`gsd-${tier} 有 ${k}`, typeof fm[k] === 'string' && fm[k].length > 0);
+    check(`gsd-${tier} description_zh 提普通问答不调用`, fm.description_zh.includes('普通问答'));
+    check(`gsd-${tier} description_en 含 auto-trigger 否定`, /never auto-trigger/i.test(fm.description_en));
+    check(`gsd-${tier} description_zh 含自身档位名`, fm.description_zh.includes(`gsd-${tier}`));
+  }
+  const minFm = readSkillFrontmatter('min').fm;
+  const stdFm = readSkillFrontmatter('standard').fm;
+  const fullFm = readSkillFrontmatter('full').fm;
+  check('min 仅明确要求时使用', minFm.description_zh.includes('仅当') && minFm.description_zh.includes('gsd-min'));
+  check('standard 为默认档', stdFm.description_zh.includes('默认用本档'));
+  check('full 仅明确要求时使用', fullFm.description_zh.includes('仅') && fullFm.description_zh.includes('gsd-full'));
+});
+
+// ---------- group 3: min constraints ----------
+group('组 3 gsd-min：单文件约束与内容要点', () => {
+  const dir = join(SKILL, 'gsd-min');
+  for (const sub of ['scripts', 'references', 'templates']) {
+    check(`gsd-min 无 ${sub}/ 子目录`, !existsSync(join(dir, sub)));
+  }
+  const md = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+  const lines = md.split(/\r?\n/).length;
+  check('gsd-min 行数 160–220', lines >= 160 && lines <= 220, `实际 ${lines}`);
+  for (const kw of ['初始化', 'discuss', 'plan', 'execute', 'verify', '4 条自检', '1 问 = 1 条', 'AskUserQuestion', '恢复', 'gsd-standard', 'gsd-full', 'git commit']) {
+    check(`gsd-min 含关键词「${kw}」`, md.includes(kw));
+  }
+});
+
+// ---------- group 4: standard script ----------
+group('组 4 gsd-standard 脚本：3 命令 / 退出码 / --json', () => {
+  const S = skillScript('standard');
+  for (const cmd of ['init-check', 'state-check', 'next']) {
+    const r = runNode(S, [cmd, '--root', ROOT]);
+    eq(`standard ${cmd} @仓库根`, r.code, 0);
+  }
+  for (const cmd of ['init-check', 'state-check', 'next']) {
+    const r = runNode(S, [cmd, '--root', join(ROOT, 'examples', 'sample')]);
+    eq(`standard ${cmd} @examples/sample`, r.code, 0);
+  }
+  const empty = mkTemp('gsd-empty-');
+  eq('standard state-check @空目录', runNode(S, ['state-check', '--root', empty]).code, 2);
+  eq('standard init-check @空目录', runNode(S, ['init-check', '--root', empty]).code, 2);
+  eq('standard next @空目录（给初始化建议）', runNode(S, ['next', '--root', empty]).code, 0);
+  eq('standard 未知命令', runNode(S, ['foo']).code, 2);
+  eq('standard --help', runNode(S, ['--help']).code, 0);
+  const j = runNode(S, ['next', '--root', ROOT, '--json']);
+  eq('standard next --json 退出码', j.code, 0);
+  let parsed = null;
+  try {
+    parsed = JSON.parse(j.stdout);
+  } catch {
+    /* 留空 */
+  }
+  check('standard next --json 可解析且含 exitCode', !!(parsed && typeof parsed.exitCode === 'number' && parsed.exitCode === 0));
+});
+
+// ---------- group 5: full script ----------
+group('组 5 gsd-full 脚本：9 命令 / fixtures / 边界', () => {
+  const S = skillScript('full');
+  eq('full --help', runNode(S, ['--help']).code, 0);
+  eq('full --help 列出 9 命令', ['init-check', 'state-check', 'next', 'config-check', 'coverage', 'verify-collect', 'audit', 'health', 'milestone-close'].every((c) => runNode(S, ['--help']).stdout.includes(c)), true);
+
+  for (const cmd of ['init-check', 'state-check', 'next', 'health', 'config-check', 'coverage', 'audit']) {
+    eq(`full ${cmd} @仓库根`, runNode(S, [cmd, '--root', ROOT]).code, 0);
+  }
+  eq('full state-check @examples/sample', runNode(S, ['state-check', '--root', join(ROOT, 'examples', 'sample')]).code, 0);
+  eq('full next @examples/sample', runNode(S, ['next', '--root', join(ROOT, 'examples', 'sample')]).code, 0);
+
+  const empty = mkTemp('gsd-empty-');
+  eq('full state-check @空目录', runNode(S, ['state-check', '--root', empty]).code, 2);
+  eq('full 未知命令', runNode(S, ['foo']).code, 2);
+  eq('full verify-collect @仓库根（本阶段无 05-VERIFICATION → 1）', runNode(S, ['verify-collect', '--root', ROOT]).code, 1);
+
+  // complete fixture
+  const good = fixtureComplete();
+  eq('complete: coverage = 0', runNode(S, ['coverage', '--root', good]).code, 0);
+  eq('complete: audit = 0', runNode(S, ['audit', '--root', good]).code, 0);
+  eq('complete: health = 0', runNode(S, ['health', '--root', good]).code, 0);
+
+  const vc = runNode(S, ['verify-collect', '--root', good]);
+  eq('complete: verify-collect = 0', vc.code, 0);
+  check('complete: verify-collect 含 human 项', vc.stdout.includes('人工体验确认'));
+  check('complete: verify-collect 不含 auto+pass 项', !vc.stdout.includes('DEMO-01 实现'));
+  check('complete: verify-collect 提醒 1 问 = 1 条', vc.stdout.includes('1 问 = 1 条'));
+
+  const mc = runNode(S, ['milestone-close', '--root', good]);
+  eq('complete: milestone-close = 0', mc.code, 0);
+  const msPath = join(good, '.planning', 'MILESTONES.md');
+  check('complete: 生成 MILESTONES.md', existsSync(msPath));
+  const ms1 = existsSync(msPath) ? readFileSync(msPath, 'utf8') : '';
+  check('complete: MILESTONES 记录含阶段与需求', ms1.includes('01 demo') && ms1.includes('完成 1'));
+  const sections1 = (ms1.match(/^##\s+/gm) || []).length;
+  eq('complete: 二次 milestone-close = 0', runNode(S, ['milestone-close', '--root', good]).code, 0);
+  const ms2 = readFileSync(msPath, 'utf8');
+  eq('complete: 二次关闭不重复追加', (ms2.match(/^##\s+/gm) || []).length, sections1);
+
+  const arch = runNode(S, ['milestone-close', '--root', good, '--archive']);
+  eq('complete: milestone-close --archive = 0', arch.code, 0);
+  check('complete: phases/01-demo 已移入 archive', !existsSync(join(good, '.planning', 'phases', '01-demo')) && existsSync(join(good, '.planning', 'archive')));
+  let archiveOk = false;
+  try {
+    const ad = join(good, '.planning', 'archive');
+    archiveOk = readdirSync(ad).some((d) => d.startsWith('milestone-') && existsSync(join(ad, d, '01-demo', '01-UAT.md')));
+  } catch {
+    archiveOk = false;
+  }
+  check('complete: archive/milestone-<日期>/01-demo/01-UAT.md 存在', archiveOk);
+
+  // gap fixture
+  const gap = fixtureGap();
+  eq('gap: coverage = 1', runNode(S, ['coverage', '--root', gap]).code, 1);
+  eq('gap: audit = 1', runNode(S, ['audit', '--root', gap]).code, 1);
+  const mg = runNode(S, ['milestone-close', '--root', gap]);
+  eq('gap: milestone-close = 1', mg.code, 1);
+  check('gap: milestone-close 失败不写 MILESTONES.md', !existsSync(join(gap, '.planning', 'MILESTONES.md')));
+  check('gap: milestone-close 失败不建 archive', !existsSync(join(gap, '.planning', 'archive')));
+  eq('gap: verify-collect 缺 VERIFICATION = 1', runNode(S, ['verify-collect', '--root', gap]).code, 1);
+
+  // bad header fixture
+  const badHeader = mkTemp('gsd-badhdr-');
+  write(join(badHeader, '.planning', 'STATE.md'), stateMd('verify'));
+  write(join(badHeader, '.planning', 'phases', '01-demo', '01-VERIFICATION.md'), '# 核查\n\n| 核查项 | 结果 |\n|---|---|\n| x | pass |\n');
+  eq('bad-header: verify-collect = 1', runNode(S, ['verify-collect', '--root', badHeader]).code, 1);
+
+  // config fixtures
+  const cfgBad = mkTemp('gsd-cfg-bad-');
+  write(join(cfgBad, '.planning', 'config.json'), '{"plan_check":"yes"}');
+  eq('config: 类型错 → 1', runNode(S, ['config-check', '--root', cfgBad]).code, 1);
+  const cfgBad2 = mkTemp('gsd-cfg-bad2-');
+  write(join(cfgBad2, '.planning', 'config.json'), '{ bad json');
+  eq('config: 非法 JSON → 1', runNode(S, ['config-check', '--root', cfgBad2]).code, 1);
+  const cfgUnknown = mkTemp('gsd-cfg-unknown-');
+  write(join(cfgUnknown, '.planning', 'config.json'), '{"foo":1,"research":"off"}');
+  const cu = runNode(S, ['config-check', '--root', cfgUnknown]);
+  eq('config: 未知键 → 0', cu.code, 0);
+  check('config: 未知键给 warning', cu.out.includes('未知键'));
+  const cfgMissing = mkTemp('gsd-cfg-missing-');
+  mkdirSync(join(cfgMissing, '.planning'), { recursive: true });
+  const cm = runNode(S, ['config-check', '--root', cfgMissing]);
+  eq('config: 缺失 → 0', cm.code, 0);
+  check('config: 缺失提示默认值', cm.out.includes('默认值'));
+  const cfgRange = mkTemp('gsd-cfg-range-');
+  write(join(cfgRange, '.planning', 'config.json'), '{"plan_check_rounds": 9}');
+  eq('config: 范围错 → 1', runNode(S, ['config-check', '--root', cfgRange]).code, 1);
+
+  // state-check step enum (full)
+  const stepFix = mkTemp('gsd-step-');
+  const sp = join(stepFix, '.planning');
+  write(join(sp, 'PROJECT.md'), PROJECT_MD);
+  write(join(sp, 'REQUIREMENTS.md'), REQ_DONE);
+  write(join(sp, 'ROADMAP.md'), '# 路线图\n\n| 阶段 | 名称 | 目标 | 状态 |\n|---|---|---|---|\n| 01 | demo | 演示 | 进行中 |\n');
+  write(join(sp, 'STATE.md'), stateMd('milestone'));
+  mkdirSync(join(sp, 'phases', '01-demo'), { recursive: true });
+  eq('full state-check 接受 milestone 步骤', runNode(S, ['state-check', '--root', stepFix]).code, 0);
+  write(join(sp, 'STATE.md'), stateMd('bogus'));
+  eq('full state-check 拒绝非法步骤', runNode(S, ['state-check', '--root', stepFix]).code, 1);
+
+  // --json
+  const jr = runNode(S, ['health', '--root', ROOT, '--json']);
+  let pj = null;
+  try {
+    pj = JSON.parse(jr.stdout);
+  } catch {
+    /* 留空 */
+  }
+  check('full health --json 可解析且含 exitCode', !!(pj && typeof pj.exitCode === 'number' && pj.exitCode === 0));
+});
+
+// ---------- group 6: install ----------
+function snapshotSkills() {
+  const base = join(process.env.USERPROFILE || process.env.HOME || '', '.workbuddy', 'skills');
+  const d = existsSync(base) ? base : join(homedirSafe(), '.workbuddy', 'skills');
+  if (!existsSync(d)) return 'NO_SKILLS_DIR';
+  const out = {};
+  for (const n of readdirSync(d).sort()) {
+    try {
+      out[n] = statSync(join(d, n)).mtimeMs;
+    } catch {
+      out[n] = '?';
+    }
+  }
+  return JSON.stringify(out);
+}
+function homedirSafe() {
+  return process.env.USERPROFILE || process.env.HOME || '';
+}
+
+group('组 6 install.mjs：dry-run 不写盘 / 参数校验', () => {
+  const INST = join(ROOT, 'scripts', 'install.mjs');
+  const before = snapshotSkills();
+  const r = runNode(INST, ['--profile', 'all', '--dry-run']);
+  eq('install --profile all --dry-run = 0', r.code, 0);
+  check('dry-run 输出三档', ['gsd-min', 'gsd-standard', 'gsd-full'].every((x) => r.out.includes(x)));
+  const after = snapshotSkills();
+  eq('dry-run 不改动 ~/.workbuddy/skills', after, before);
+  const r2 = runNode(INST, ['--profile', 'all', '--dry-run', '--cleanup-legacy']);
+  eq('install --dry-run --cleanup-legacy = 0', r2.code, 0);
+  eq('dry-run cleanup 不改动 skills 目录', snapshotSkills(), before);
+  eq('install 未知 profile = 2', runNode(INST, ['--profile', 'nope']).code, 2);
+  eq('install 未知选项 = 2', runNode(INST, ['--bogus']).code, 2);
+  eq('install --help = 0', runNode(INST, ['--help']).code, 0);
+});
+
+// ---------- group 7: sample regression ----------
+group('组 7 examples/sample 回归（node --test 6/6）', () => {
+  const sample = join(ROOT, 'examples', 'sample');
+  const r = spawnSync(process.execPath, ['--test'], { cwd: sample, encoding: 'utf8' });
+  const out = (r.stdout || '') + (r.stderr || '');
+  eq('sample node --test = 0', r.status, 0);
+  check('sample 输出 # pass 6', /# pass 6\b/.test(out));
+  check('sample 输出 # fail 0', /# fail 0\b/.test(out));
+});
+
+// ---------- cleanup & summary ----------
+for (const d of tmpDirs) {
+  try {
+    rmSync(d, { recursive: true, force: true });
+  } catch {
+    /* 忽略清理失败 */
+  }
+}
+
+console.log('');
+if (failures.length) {
+  console.log('失败项：');
+  for (const f of failures) console.log(` - ${f}`);
+  console.log('');
+}
+console.log(`smoke 结果：通过 ${passed}，失败 ${failed}（${failed === 0 ? '全部通过' : '存在失败'}）`);
+process.exit(failed === 0 ? 0 : 1);

@@ -1,7 +1,8 @@
 # todo — 迷你待办 CLI
 
-> 本目录是 skill `gsd` 的**样例项目**：由 `gsd` 的流程（初始化 → discuss → plan → execute → verify）从零驱动建成，用来演示核心循环。
+> 本目录是 skill `gsd-standard` 的**样例项目**：由 `gsd-standard` 的流程（初始化 → discuss → plan → execute → verify）从零驱动建成，用来演示核心循环。
 > 需求、阶段规划与执行记录见本目录的 `.planning/`。
+> 继续本样例：在仓库根说 `用 gsd-standard 继续`（只说 `用 gsd 继续` 也走标准档）。
 
 一个零依赖的 Node 命令行待办工具。
 

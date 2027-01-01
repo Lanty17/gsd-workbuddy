@@ -1,0 +1,11 @@
+{
+  "research": "auto",
+  "plan_check": true,
+  "plan_check_rounds": 2,
+  "subagents": true,
+  "wave_parallel": true,
+  "uat_mode": "coverage-aware",
+  "commit": "suggest",
+  "archive_on_milestone_close": false,
+  "ui_phase": false
+}

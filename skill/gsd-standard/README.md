@@ -1,15 +1,15 @@
-# gsd —— GSD 核心循环（WorkBuddy 适配版）
+# gsd-standard —— GSD 标准工作流（WorkBuddy 适配标准版）
 
 本目录是 skill 源码。**安装** = 整个目录复制到用户级 skills 目录：
 
 ```bash
 # Windows（Git Bash）
-cp -r skill/gsd ~/.workbuddy/skills/gsd
+cp -r skill/gsd-standard ~/.workbuddy/skills/gsd-standard
 # 或 PowerShell
-Copy-Item -Recurse skill\gsd "$env:USERPROFILE\.workbuddy\skills\gsd"
+Copy-Item -Recurse skill\gsd-standard "$env:USERPROFILE\.workbuddy\skills\gsd-standard"
 ```
 
-安装后新开一个会话，即可通过 skill 名 `gsd` 触发（仅用户显式要求 GSD 流程时）。
+安装后新开一个会话，即可通过 skill 名 `gsd-standard` 触发（用户只说「gsd」或「按 GSD 流程」时默认用本档；另有 `gsd-min` / `gsd-full` 两档，明确说出档名时才用对应档；普通问答和日常编码任务不要调用）。
 
 ## 目录
 
@@ -34,11 +34,20 @@ node scripts/gsd.mjs next        --root <项目根> --json
 
 退出码：0 通过 / 1 校验发现问题 / 2 用法或环境错误。需要 Node 18+，无第三方依赖。
 
+## 与另外两档的关系
+
+三档共用同一套 `.planning/` 产物约定，可按项目需要换档或升级：
+
+- `gsd-min`：极简版，单文件、无脚本，只保留四步循环与逐条验收。
+- `gsd-standard`（本档）：核心循环 + 子代理默认开 + UAT 逐条 + 校验脚本三命令。
+- `gsd-full`：在标准版之上增加 RESEARCH / PlanChecker 复核 / wave 并行 / 覆盖感知验收 / 里程碑收尾等质量门禁。
+
 ## 设计依据
 
 调研与差异对照见项目仓库 `.planning/phases/01-research-and-decide/01-RESEARCH.md`（GSD Core × WorkBuddy 14 维度差异对照）。
 
 ## 变更记录
 
+- **1.0.0**（2027-01-01）：更名 `gsd` → `gsd-standard`（目录、skill 名、触发词同步）；纳入三档体系（`gsd-min` / `gsd-standard` / `gsd-full`，用户只说「gsd」时默认本档）；`SKILL.md` 正文开头补三档体系说明；流程与脚本行为不变。
 - **0.2.0**（2027-01-01）：按真实项目复盘收紧两处——① 子代理从「建议」改为「默认项 + 场景表」：`PLAN` 的「执行方式」必填判定与理由，verify 默认派 Verifier，例外须留痕（PLAN / SUMMARY / VERIFICATION），计划自检 5 → 6 条；② UAT 硬粒度：1 个问题 = 1 条验收项，一次最多 2 条、多条分轮，禁止合并成一句「是否通过」。
 - **0.1.0**（2026-12-31）：初版（核心循环 + 4 角色 prompt 模板 + 校验三件套脚本）。

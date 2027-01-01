@@ -1,0 +1,19 @@
+# 更新日志
+
+格式参考 Keep a Changelog；版本号遵循语义化版本。
+
+## 1.0.0 — 2027-01-01
+### 新增
+- 三档独立 skill：gsd-min（单文件 219 行，无脚本）/ gsd-standard（17 文件，3 命令）/ gsd-full（23 文件，9 命令 + 9 config 键 + 里程碑归档 + 6 子代理角色）
+- WorkBuddy 全组件适配矩阵（16 类：用 7 / 降级 3 / 不用 6）
+- scripts/install.mjs（按档/全装、--dry-run、--cleanup-legacy）与 tests/smoke.mjs（7 组 139 项）
+- docs/COMPONENTS.md；docs/USAGE.md 重写为三档手册
+### 变更
+- 原 skill `gsd` 更名为 `gsd-standard`（用户只说「gsd」默认走标准档）；旧安装目录用 --cleanup-legacy 清理
+- 版本号统一为 1.0.0
+## 0.2.0 — 2027-01-01
+- 子代理默认开（PLAN 执行方式必填、verify 默认派 Verifier、例外留痕、自检 6 条）
+- UAT 硬粒度：1 问 = 1 条验收项、一次最多 2 条、禁止合并问句
+- 脚本 next 提示文案同步
+## 0.1.0 — 2026-12-31
+- 初版：核心循环（初始化 → discuss → plan → execute → verify，可选 ship）+ 4 角色 prompt 模板 + 三命令脚本（init-check / state-check / next）+ 10 模板

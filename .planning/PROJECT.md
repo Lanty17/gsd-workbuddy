@@ -5,7 +5,8 @@
 
 ## 范围
 - 做：调研 GSD 原版核心工作流并对照 WorkBuddy 能力；以核心循环（discuss → plan → execute → verify + `.planning/` 状态文件）为基准做适配；输出方案与成品并验证
-- 不做：不修改 GSD 原版的 Claude Code 实现；本版不对齐原版的高级能力（阶段/子代理/审计等全部能力），覆盖范围由 Phase 01 确认
+- 做（里程碑 2 / v1.0.0）：把 `gsd` 升级为三个独立 skill —— `gsd-min`（极简单文件）、`gsd-standard`（标准版）、`gsd-full`（全量版：可移植的进阶能力），并产出 WorkBuddy 全组件适配矩阵
+- 不做：不修改 GSD 原版的 Claude Code 实现；不移植依赖宿主 hooks / statusline / 自定义 agent 定义文件 / 多 runtime 安装器的能力（以流程纪律、脚本与 prompt 模板替代）
 
 ## 约束
 - 参考基准：GitHub 原版仓库，现迁至 https://github.com/open-gsd/gsd-core （原 `glittercowboy/get-shit-done` 已停止开发）

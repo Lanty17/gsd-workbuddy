@@ -1,0 +1,125 @@
+# gsd-full —— GSD 全量工作流（WorkBuddy 适配全量版）
+
+本目录是 skill 源码。三档（`gsd-min` / `gsd-standard` / `gsd-full`）互相独立，可同时安装、按需选档；安装 = 把 `skill/gsd-full` 整个目录复制到用户级 skills 目录。
+
+## 安装
+
+在**仓库根**执行（推荐，一次装齐三档）：
+
+```bash
+node scripts/install.mjs --profile full
+```
+
+手动复制：
+
+```bash
+# Windows（Git Bash）
+cp -r skill/gsd-full ~/.workbuddy/skills/gsd-full
+# 或 PowerShell
+Copy-Item -Recurse skill\gsd-full "$env:USERPROFILE\.workbuddy\skills\gsd-full"
+```
+
+安装后新开一个会话，即可通过 skill 名 `gsd-full` 触发。**仅当用户明确说 `gsd-full` /「GSD 全量流程」时使用**；说 `gsd-min` 用极简档，说 `gsd-standard` /「GSD 标准流程」/ 只说「gsd」用标准档；普通问答和日常编码任务不要调用。
+
+三档独立、可同时安装到 `~/.workbuddy/skills/`，互不覆盖（分属 `gsd-min` / `gsd-standard` / `gsd-full` 三个目录）。
+
+## 目录（23 个文件）
+
+```
+gsd-full/
+├── SKILL.md                       薄编排入口（流程路由 + full 门禁 + config 摘要 + 9 命令 + 纪律）
+├── README.md                      本文件（安装 / 目录 / 命令 / 关系 / 变更记录）
+├── references/
+│   ├── loop.md                    各步执行手册（含 ship 增强、milestone、10 条自检、失败回退）
+│   ├── subagents.md               6 角色 prompt 模板 + 场景表 + wave / 后台规则
+│   ├── state-and-files.md         .planning 目录结构与字段约定 + 命令与退出码
+│   ├── config.md                  config.json 9 键：类型、默认值、枚举、缺省即默认规则
+│   ├── components.md              WorkBuddy 全组件适配矩阵（用 / 降级 / 不用 + 三档）
+│   └── recovery.md                暂停 / 继续 / 换会话 / milestone 中途恢复 / 故障
+├── templates/
+│   ├── PROJECT.md                 项目目标、范围、约束、成功标准
+│   ├── REQUIREMENTS.md            编号需求表（待做 / 进行中 / 完成 / 取消）
+│   ├── ROADMAP.md                 阶段表与每阶段验收标准
+│   ├── STATE.md                   导航层（当前阶段 / 步骤 / 已完成 / 下一步 / 决策 / 未决问题）
+│   ├── CONTEXT.md                 讨论产出：目标、决策、约束、非目标
+│   ├── RESEARCH.md                调研：问题、带来源的事实、对计划的影响、遗留未知
+│   ├── PLAN.md                    任务计划（每任务：依赖 / 文件 / 步骤 / 验收 / 执行方式）
+│   ├── VALIDATION.md              PlanChecker 复核记录：轮次 / 复核人 / 检查项 / 问题 / 修订 / 结论
+│   ├── SUMMARY.md                 执行摘要：改动 / wave / 子代理 / 验收 / 遗留
+│   ├── VERIFICATION.md            核查表：核查项 / 类型 / 方式（auto 或 human）/ 结果 / 证据
+│   ├── UAT.md                     用户验收逐条记录
+│   ├── UI-SPEC.md                 界面规格：页面 / 组件 / 交互 / 状态 / 验收点
+│   ├── config.json                默认值示例（9 键）
+│   └── MILESTONES.md              里程碑记录（# 里程碑记录 + 一节示例）
+└── scripts/
+    └── gsd.mjs                    零依赖校验脚本（9 命令）
+```
+
+## 校验脚本（9 命令）
+
+```bash
+node scripts/gsd.mjs --help
+node scripts/gsd.mjs init-check      --root <项目根>
+node scripts/gsd.mjs state-check     --root <项目根>
+node scripts/gsd.mjs next            --root <项目根> --json
+node scripts/gsd.mjs config-check    --root <项目根>
+node scripts/gsd.mjs coverage        --root <项目根>
+node scripts/gsd.mjs verify-collect  --root <项目根>
+node scripts/gsd.mjs audit           --root <项目根>
+node scripts/gsd.mjs health          --root <项目根>
+node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--dry-run]
+```
+
+| 命令 | 参数 | 作用 |
+|---|---|---|
+| `init-check` | `--root` `--json` | 根四件套与 ROADMAP / REQUIREMENTS 校验；`config.json` 存在时一并校验 |
+| `state-check` | `--root` `--json` | STATE 必填字段 / 步骤枚举（含 `milestone`）/ 阶段目录校验 |
+| `next` | `--root` `--json` | 当前步骤 + 缺失产物 + 下一步建议（full 文案） |
+| `config-check` | `--root` `--json` | 校验 `.planning/config.json`：缺失 exit 0（用默认值）、未知键 warning、非法值 exit 1 |
+| `coverage` | `--root` `--json` | 需求闭环：REQUIREMENTS 每行是否被 PLAN（计划）与 VERIFICATION / UAT（验证）引用 |
+| `verify-collect` | `--root` `--json` | 从 `XX-VERIFICATION.md` 收集 `方式=human` 或 `结果!=pass` 的待确认项 |
+| `audit` | `--root` `--json` | 一致性审计（只读）：根文件 / STATE / 已完成阶段产物齐备性 / 需求闭环 / ROADMAP 对齐 |
+| `health` | `--root` `--json` | 只读概览：当前阶段与步骤、产物矩阵、需求统计、config 摘要、MILESTONES 记录数 |
+| `milestone-close` | `--root` `--json` `--archive` `--dry-run` | 里程碑收尾：校验全部阶段完成与需求闭环 → 追加 `MILESTONES.md`；`--archive` 归档 `phases/`；`--dry-run` 只报告 |
+
+- 通用参数：`--root <dir>`（默认当前目录）、`--json`、`--help`（exit 0）；未知命令 exit 2。`milestone-close` 额外支持 `--archive`、`--dry-run`。
+- 退出码：`0` 通过 / 可用；`1` 校验发现问题；`2` 用法或环境错误。
+- 零依赖（仅 `node:fs` / `node:path`），需要 Node 18+。
+
+## config.json 9 键速查（`.planning/config.json`，可选，缺省即默认）
+
+| 键 | 默认 |
+|---|---|
+| `research` | `"auto"` |
+| `plan_check` | `true` |
+| `plan_check_rounds` | `2` |
+| `subagents` | `true` |
+| `wave_parallel` | `true` |
+| `uat_mode` | `"coverage-aware"` |
+| `commit` | `"suggest"` |
+| `archive_on_milestone_close` | `false` |
+| `ui_phase` | `false` |
+
+文件缺失 = 全部默认；未知键 → warning（向前兼容）；类型 / 枚举 / 范围错 → problem / exit 1。完整说明与枚举见 `references/config.md`。
+
+## 与另外两档的关系
+
+三档共用同一套 `.planning/` 约定（根四件套、`phases/XX-<slug>/` 目录、`XX-` 前缀命名、STATE 必填字段与步骤枚举、UAT 硬粒度规则），**任何一档建立的 `.planning/` 都能换档继续**：
+
+- `gsd-min`：极简版，单文件、无脚本，只保留四步循环与逐条验收（步骤枚举与标准档相同 `discuss | plan | execute | verify | ship | done`，不强制子代理）。
+- `gsd-standard`：标准版，核心循环 + 子代理默认开 + UAT 逐条 + `init-check` / `state-check` / `next` 三命令。
+- `gsd-full`（本档）：在标准版之上增加 RESEARCH 门禁、PlanChecker 复核（`XX-VALIDATION.md`）、wave 并行执行、覆盖感知验收、`config.json`、里程碑收尾（`MILESTONES.md` + 可选归档）与 9 命令脚本。步骤枚举多一个 `milestone`。
+
+从 `gsd-min` / `gsd-standard` 升级到 `gsd-full`（或直接换档）：装好本档后在同一项目里继续，按 `next` 提示补齐 full 要求的产物即可：
+
+- `XX-RESEARCH.md`：plan 前若 `research != "off"` 需补（或把 `research` 设为 `"off"` 并在 PLAN 注明）。
+- `XX-VALIDATION.md`：`plan_check: true` 时需补 PlanChecker 复核记录（或把 `plan_check` 设为 `false` 并在 PLAN 写明）。
+- `XX-VERIFICATION.md`：需含 `方式`（auto / human）列，`verify-collect` 依赖该列筛选待确认项。
+- 界面 / 交互阶段补 `XX-UI-SPEC.md`（`ui_phase: true` 时必需）。
+- 收尾阶段补 `MILESTONES.md`（由 `milestone-close` 生成）与 `.planning/config.json`（可选）。
+
+反向换档（`full` → `standard` / `min`）无需删除任何文件，多余产物被忽略即可。
+
+## 变更记录
+
+- **1.0.0**（2027-01-01）：初版（全量档：三档体系、9 命令脚本、9 个 config 键、6 个子代理角色、里程碑收尾与归档）。

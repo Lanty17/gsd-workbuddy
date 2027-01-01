@@ -1,80 +1,150 @@
 # GSD × WorkBuddy 适配
 
-> **English**: [GSD (Get Shit Done)](https://github.com/open-gsd/gsd-core) is a spec-driven workflow for AI coding agents. This repo adapts its core loop — **init → discuss → plan → execute → verify** (+ optional ship) — into a WorkBuddy skill named `gsd`. State lives in plain Markdown under `.planning/`, so work resumes across sessions. Contains `skill/gsd/` (thin `SKILL.md`, references, 10 templates), a zero-dependency Node script `gsd.mjs` (`init-check` / `state-check` / `next`), and a worked example in `examples/sample/`. Install = copy `skill/gsd/` to `~/.workbuddy/skills/gsd/`. Documentation is in Chinese (`docs/USAGE.md`). MIT licensed.
+> **English**: [GSD (Get Shit Done)](https://github.com/open-gsd/gsd-core) is a spec-driven workflow for AI coding agents. This repo adapts its core loop into three independent WorkBuddy skills — **`gsd-min`** (single file), **`gsd-standard`** (17 files), and **`gsd-full`** (23 files) — all at **v1.0.0**. State lives in plain Markdown under `.planning/`, so work resumes across sessions. Install via `node scripts/install.mjs` (or copy `skill/gsd-<tier>/` into `~/.workbuddy/skills/`), verify with `node tests/smoke.mjs` (7 groups, 139 checks), read `docs/USAGE.md` for usage. MIT licensed.
 
-把 [GSD（Get Shit Done）](https://github.com/open-gsd/gsd-core) 的核心循环适配成 WorkBuddy skill **`gsd`**：
-**初始化 → Discuss → Plan → Execute → Verify**（可选 Ship）。状态全部落在项目根 `.planning/`（纯 Markdown），换会话可恢复。
+把 [GSD（Get Shit Done）](https://github.com/open-gsd/gsd-core) 的核心循环适配成 WorkBuddy 三档独立 skill：**`gsd-min`**（极简）/ **`gsd-standard`**（标准）/ **`gsd-full`**（全量），版本统一 **1.0.0**。三档共用同一套 `.planning/`（纯 Markdown）产物约定，换会话可恢复、可换档继续；用户只说「gsd」时默认走标准档。
 
 - 调研对照：`open-gsd/gsd-core` 原版 × WorkBuddy 平台能力（14 维度差异分析）见 `.planning/phases/01-research-and-decide/01-RESEARCH.md`
-- 本项目自身的开发记录（Phase 01~03）都在 `.planning/`，按同样的 discuss → plan → execute → verify 流程留档
-- 样例演练项目：`examples/sample/`（零依赖 Node 待办 CLI，完整跑过一轮循环）
-- 详细使用手册：`docs/USAGE.md`
+- 本项目自身的开发记录（Phase 01~06）都在 `.planning/`，按同样的 discuss → plan → execute → verify 流程留档
+- 样例项目：`examples/sample/`（零依赖 Node 待办 CLI，完整跑过一轮循环）
+- 文档：`docs/USAGE.md`（使用手册）、`docs/COMPONENTS.md`（WorkBuddy 全组件适配矩阵）
+- 变更记录：`CHANGELOG.md`
+
+## 三档总表
+
+| 维度 | `gsd-min`（极简） | `gsd-standard`（标准） | `gsd-full`（全量） |
+|---|---|---|---|
+| 文件数 | 1（`SKILL.md`，219 行） | 17 | 23 |
+| 流程 | 初始化 → discuss → plan → execute → verify（四步循环） | 同左 + 可选 ship | 同左 + 可选 ship + `milestone` |
+| references / templates | 无（最小骨架内嵌） | references ×4 / templates ×10 | references ×6 / templates ×14 |
+| 子代理 | 不强制（主会话默认，任务大可自派） | 默认开（Researcher / Planner / Executor / Verifier，例外留痕） | 全角色（+ PlanChecker / Auditor）+ wave 并行 + 后台可选 |
+| 门禁与验收 | 计划 4 条内嵌自检；UAT 逐条（1 问 = 1 条） | 6 条自检；Verifier 默认 + UAT 逐条 | RESEARCH 门禁 + PlanChecker 复核（`XX-VALIDATION.md`）+ 10 条自检 + 覆盖感知验收（只问 `human` / 非 pass 项） |
+| 脚本 | 无 | 3 命令：`init-check` / `state-check` / `next` | 9 命令：上述 3 个 + `config-check` / `coverage` / `verify-collect` / `audit` / `health` / `milestone-close` |
+| config.json | 无 | 无 | 支持（`.planning/config.json`，9 个键，缺省即默认） |
+| 里程碑收尾 | 无 | 无 | `milestone-close` + `MILESTONES.md` + 可选归档（`archive/`） |
+| 适用场景 | 小项目、原型、快速迭代、无 Node 常驻环境 | 常规项目、需要子代理与结构化校验 | 长周期、多阶段、需要质量门禁与一致性审计 |
 
 ## 目录结构
 
 ```
-skill/gsd/             skill 源码（安装 = 复制到 ~/.workbuddy/skills/gsd/）
-  SKILL.md             薄编排入口：流程路由 + 核心原则 + 纪律
-  README.md            安装与目录说明
-  references/          loop.md / subagents.md / state-and-files.md / recovery.md
-  templates/           10 个 .planning 产物模板
-  scripts/gsd.mjs      零依赖校验脚本（init-check / state-check / next）
-examples/sample/       样例项目：gsd 流程驱动建成的 todo CLI（含完整 .planning 产物）
-docs/USAGE.md          详细使用手册（步骤 / 字段约定 / 脚本 / 验证清单）
-.planning/             本仓库自己的项目记录（PROJECT / REQUIREMENTS / ROADMAP / STATE / phases/）
+skill/gsd-min/            极简档（1 个文件）
+  SKILL.md                单文件自包含：四步循环、产物骨架、UAT 规则、恢复、升级提示
+skill/gsd-standard/       标准档（17 个文件）
+  SKILL.md                薄编排入口：流程路由 + 核心原则 + 纪律
+  README.md               安装 / 目录 / 命令 / 变更记录
+  references/             loop.md / subagents.md / state-and-files.md / recovery.md（×4）
+  templates/              10 个 .planning 产物模板
+  scripts/gsd.mjs         零依赖校验脚本（3 命令）
+skill/gsd-full/           全量档（23 个文件）
+  SKILL.md                薄编排入口：流程路由 + full 门禁 + config 摘要 + 9 命令
+  README.md               安装 / 目录 / 命令 / 关系 / 变更记录
+  references/             loop / subagents / state-and-files / config / components / recovery（×6）
+  templates/              14 个模板（根四件套 + 阶段 8 个 + config.json + MILESTONES.md）
+  scripts/gsd.mjs         零依赖校验脚本（9 命令）
+scripts/install.mjs       安装脚本：把三档复制到 ~/.workbuddy/skills/gsd-<tier>（支持 dry-run / 清理旧安装）
+tests/smoke.mjs           冒烟测试：7 组 139 项（结构 / frontmatter / min / standard / full / install / 样例回归）
+examples/sample/          样例项目：按流程建成的 todo CLI（含完整 .planning 产物）
+docs/USAGE.md             使用手册（选档 / 各档用法 / 切换升级 / 故障速查 / 验证清单）
+docs/COMPONENTS.md        WorkBuddy 全组件适配矩阵（组件 / 结论 / 三档 / 方式）
+CHANGELOG.md              版本变更记录（1.0.0 / 0.2.0 / 0.1.0）
+.planning/                本仓库自己的项目记录（PROJECT / REQUIREMENTS / ROADMAP / STATE / phases/）
 ```
 
 ## 安装
 
-把 `skill/gsd/` 整个目录复制到用户级 skills 目录即可（无其他依赖）：
+在仓库根执行安装脚本（零依赖，需要 Node 18+）：
+
+```bash
+node scripts/install.mjs --profile all                     # 安装全部三档（默认）
+node scripts/install.mjs --profile standard                # 只装某一档：min | standard | full
+node scripts/install.mjs --dry-run                         # 只打印将执行的动作，不写文件
+node scripts/install.mjs --profile all --cleanup-legacy    # 同时清理旧安装（见「从旧 gsd 迁移」）
+```
+
+行为：把 `skill/gsd-<tier>` 递归复制到 `~/.workbuddy/skills/gsd-<tier>`（覆盖安装 = 先清目标目录再复制）；三档互相独立，可同时安装。
+
+手动复制（Git Bash / PowerShell 各一例，三档目录一并复制）：
 
 ```bash
 # Git Bash
-cp -r skill/gsd ~/.workbuddy/skills/gsd
+mkdir -p ~/.workbuddy/skills
+for t in min standard full; do cp -r "skill/gsd-$t" ~/.workbuddy/skills/; done
 ```
 
 ```powershell
 # PowerShell
-Copy-Item -Recurse skill\gsd "$env:USERPROFILE\.workbuddy\skills\gsd"
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.workbuddy\skills" | Out-Null
+"min","standard","full" | ForEach-Object { Copy-Item -Recurse "skill\gsd-$_" "$env:USERPROFILE\.workbuddy\skills\gsd-$_" }
 ```
 
-安装后**新开一个会话**生效（技能列表在会话启动时加载）。卸载 = 删除 `~/.workbuddy/skills/gsd/` 目录。
+只装一档把循环换成对应目录即可，例如 `cp -r skill/gsd-standard ~/.workbuddy/skills/gsd-standard`。
+
+安装后**新开一个会话**生效（技能列表在会话启动时加载）。卸载 = 删除 `~/.workbuddy/skills/gsd-*` 对应目录。
 
 ## 快速开始
 
 在任意项目里对助手说（显式触发，不会对日常任务自动生效）：
 
 ```
-用 gsd 开个项目
-按 gsd 流程做 <你的需求>
-用 gsd 继续            # 恢复到 .planning/STATE.md 记录的步骤
+用 gsd-min 帮我做个 <小项目>          # 极简档：单文件、四步循环
+用 gsd-standard 开个项目              # 标准档（显式）
+用 gsd 按流程做 <你的需求>            # 只说「gsd」→ 默认走标准档
+用 gsd-full 规划这个多阶段项目        # 全量档：质量门禁 + 里程碑
+用 gsd-standard 继续                  # 恢复到 .planning/STATE.md 记录的步骤
 ```
 
-流程：初始化（读现状 → ≤3 个问题 → 写四件套 → 展示路线图等确认）→ 每个阶段 discuss → plan → execute → verify →（可选 ship）→ 下一阶段。
-
-脚本（可选，用于结构校验与下一步推导）：
+脚本用法（可选，用于结构校验与下一步推导）：
 
 ```bash
-node ~/.workbuddy/skills/gsd/scripts/gsd.mjs next --root <项目根>
-node ~/.workbuddy/skills/gsd/scripts/gsd.mjs state-check --root <项目根>
-node ~/.workbuddy/skills/gsd/scripts/gsd.mjs init-check --root <项目根>
+# 标准档 3 命令
+node ~/.workbuddy/skills/gsd-standard/scripts/gsd.mjs init-check  --root <项目根>
+node ~/.workbuddy/skills/gsd-standard/scripts/gsd.mjs state-check --root <项目根>
+node ~/.workbuddy/skills/gsd-standard/scripts/gsd.mjs next        --root <项目根> --json
+
+# 全量档 9 命令
+node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs init-check      --root <项目根>
+node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs state-check     --root <项目根>
+node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs next            --root <项目根> --json
+node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs config-check    --root <项目根>
+node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs coverage        --root <项目根>
+node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs verify-collect  --root <项目根>
+node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs audit           --root <项目根>
+node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs health          --root <项目根>
+node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--dry-run]
 ```
 
-退出码：`0` 通过 / `1` 校验发现问题 / `2` 用法或环境错误。
+未安装时可直接用仓库内脚本，如 `node skill/gsd-full/scripts/gsd.mjs audit --root <项目根>`。通用参数：`--root <dir>`（默认当前目录）、`--json`、`--help`；未知命令 exit 2。
+
+退出码：`0` 通过 / 可用；`1` 校验发现问题；`2` 用法或环境错误。
+
+测试（仓库根执行，零依赖）：`node tests/smoke.mjs` —— 7 组（结构 / frontmatter / min / standard / full / install / 样例回归）共 139 项断言，全部通过。
+
+## 从旧 `gsd` 迁移
+
+- 仓库内旧的单档 `skill/gsd/` 已更名为 `skill/gsd-standard/`，内容与现行 `gsd-standard` 等价（仅更名、版本 1.0.0、三档描述），不再单独提供旧目录。
+- 已装过旧版的话，旧安装目录 `~/.workbuddy/skills/gsd/` 用安装脚本清理：
+
+  ```bash
+  node scripts/install.mjs --profile all --cleanup-legacy
+  ```
+
+  `--cleanup-legacy` 仅在显式传入时删除旧目录（不存在则提示跳过），加 `--dry-run` 可先预览。
+- 触发词：旧版的「用 gsd …」习惯保持不变 —— 用户只说「gsd」或「按 GSD 流程」默认走 `gsd-standard`；明确说 `gsd-min` / `gsd-full` 才用另外两档。
+- 已有的 `.planning/` 产物无需迁移，`gsd-standard` 直接可读。
 
 ## 验证状态
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| Phase 01 调研与形态决策 | 完成 | `01-RESEARCH.md` + `01-UAT.md`（用户确认方案 B） |
-| Phase 02 skill 实现 | 完成 | `skill/gsd/` 17 个文件；脚本三命令与边界用例通过；安装到 `~/.workbuddy/skills/gsd/` |
-| Phase 03 样例演练与文档 | 完成（见 `03-UAT.md`） | `examples/sample/` 按 skill 流程走完 Phase 01 循环（`node --test` 6/6）；文档 `README.md` + `docs/USAGE.md` |
-| skill 真实加载与触发 | 通过 | `skill_management` 已列出 `gsd`；`Skill` 按名加载成功；子代理技能列表可见；空目录/样例项目路由输出正确（主会话启动时注入的技能清单快照需新会话刷新，属宿主机制） |
-| 真实项目复盘修订（v0.2.0） | 完成 | 按机器翻译项目实测反馈强化：子代理默认开（PLAN「执行方式」必填、verify 默认派 Verifier、例外留痕，自检 5→6 条）+ UAT 硬粒度（1 问 = 1 条验收项，一次最多 2 条） |
+| Phase 01–03（v0.2.0 历史） | 完成（历史记录） | 调研与形态决策、单档 skill 实现、样例演练与文档；`examples/sample/` `node --test` 6/6 |
+| Phase 04 三档规格设计 | 完成 | `04-TIERS-SPEC.md`：三档总表、共用 `.planning/` 约定、迁移 / 安装 / 测试与文档清单 |
+| Phase 05 三档实现 | 完成 | 3 个 skill（`gsd-min` 1 文件 / `gsd-standard` 17 / `gsd-full` 23）+ `scripts/install.mjs` + `tests/smoke.mjs`（7 组 139 项全过） |
+| Phase 06 文档与发布 | 完成（v1.0.0） | README / `docs/USAGE.md` / `docs/COMPONENTS.md` / `CHANGELOG.md` / 各 skill README 统一三档口径；发布提交见 git 历史 |
+| 真实加载与触发 | 部分通过（待新会话） | `skill_management` 已列出 `gsd-min` / `gsd-standard` / `gsd-full`（旧 `gsd` 不再列出）；`Skill` 按名加载在本会话受启动快照限制，需新会话确认（见 `.planning/phases/06-validation-and-release/06-REHEARSAL.md`）；install 副本与三档 frontmatter 已校验 |
 
 ## 不移植项（相对 GSD Core 原版）
 
-66 个具体命令 + 6 个命名空间路由、hooks / statusline / 上下文余量监控、npx 安装器与多 runtime 转换、里程碑审计 / forensics / 健康诊断 / 安全与包合法性门禁 / broken-windows 账本 / workspace / 跨 AI 评审收敛。详见 `01-RESEARCH.md` §4.4。
+66 个具体命令 + 6 个命名空间路由、hooks / statusline / 上下文余量监控、npx 安装器与多 runtime 转换、自定义 agent 定义文件、forensics / 安全与包合法性门禁 / broken-windows 账本 / 跨 AI 评审收敛。`gsd-full` 已提供轻量版 `audit`（一致性审计）/ `health`（只读概览）/ `milestone-close`（里程碑收尾与归档）。详见 `01-RESEARCH.md` §4.4 与 `docs/USAGE.md` §不移植项。
 
 ## License
 
