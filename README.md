@@ -11,6 +11,8 @@
 
 **📚 使用手册：[docs/USAGE.md](docs/USAGE.md)** —— 覆盖选档、安装、核心循环、`.planning/` 约定、校验脚本、UAT 硬规则、恢复与换会话、换档、config.json、故障速查。本 README 只留「5 分钟能跑起来」的最小集，其余细节全部跳转手册对应小节。
 
+**🎬 全流程对话案例：[docs/TUTORIAL.md](docs/TUTORIAL.md)** —— gsd-standard 档完整对话记录（节选）：初始化、两个阶段循环、换会话恢复与验收不通过的修法，看完知道每一轮会发生什么。
+
 ## 三档总表
 
 | 维度 | `gsd-min`（极简） | `gsd-standard`（标准） | `gsd-full`（全量） |

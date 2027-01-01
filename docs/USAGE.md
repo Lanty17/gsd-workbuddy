@@ -20,6 +20,7 @@
 ## 目录
 
 - [安装](#安装)
+- 🎬 全流程对话案例：[docs/TUTORIAL.md](TUTORIAL.md)（gsd-standard 完整对话记录，两个阶段循环）
 - [核心循环五步](#核心循环五步)
 - [.planning/ 约定](#planning-约定)
 - [校验脚本](#校验脚本)
