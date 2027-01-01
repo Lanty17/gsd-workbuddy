@@ -19,6 +19,7 @@ references/loop.md        每步的输入/产出/门禁/失败回退 + Ship 指�
 references/subagents.md   子代理规则 + 4 个角色 prompt 模板
 references/state-and-files.md  .planning 结构与字段约定 + 脚本用法
 references/recovery.md    暂停/继续/换会话/故障处理
+`references/caveman.md`  内置 caveman 文风规范（默认启用、无需外部 skill）
 templates/                10 个产物模板
 scripts/gsd.mjs           零依赖校验脚本（init-check / state-check / next）
 ```

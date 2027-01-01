@@ -3,7 +3,7 @@ name: gsd-min
 description: "GSD 极简版：初始化 → discuss → plan → execute → verify 四步核心循环，用 .planning/ 文件跨会话记状态；最小产物约定全部内嵌（根四件套骨架、CONTEXT / PLAN / SUMMARY / UAT 骨架、STATE 字段与 UAT 规则），无脚本、无 references。仅当用户明确说 gsd-min / 「极简 GSD」/「GSD 极简流程」时使用；普通问答和日常编码任务不要调用；用户说「gsd」或「gsd-standard」时用标准档，说「gsd-full」时用全量档。"
 description_zh: "GSD 极简版：初始化 → discuss → plan → execute → verify 四步核心循环，用 .planning/ 文件跨会话记状态；最小产物约定全部内嵌（根四件套骨架、CONTEXT / PLAN / SUMMARY / UAT 骨架、STATE 字段与 UAT 规则），无脚本、无 references。仅当用户明确说 gsd-min / 「极简 GSD」/「GSD 极简流程」时使用；普通问答和日常编码任务不要调用；用户说「gsd」或「gsd-standard」时用标准档，说「gsd-full」时用全量档。"
 description_en: "Minimal GSD: init -> discuss -> plan -> execute -> verify core loop with .planning/ files for cross-session state. All minimal artifact conventions (root four files, CONTEXT / PLAN / SUMMARY / UAT skeletons, STATE fields, UAT rules) are embedded; no scripts and no references. Use ONLY when the user explicitly says gsd-min / 'minimal GSD' / 'GSD minimal flow'; never auto-trigger on ordinary Q&A or coding tasks. If the user says 'gsd' or 'gsd-standard' use the standard tier; for 'gsd-full' use the full tier."
-version: 1.0.1
+version: 1.0.2
 display_name: "GSD Min"
 display_name_en: "GSD Min"
 visibility: "public"
@@ -182,10 +182,9 @@ visibility: "public"
 ## 6. UAT 规则
 
 - **1 问 = 1 条验收项**：一个 `AskUserQuestion` 问题只对应一条验收项。
-- **一次 1 条**：每条单独问，记下结果再问下一条。
-- **禁止合并**：不得把多条验收项合成一句「是否通过 / 是否验收通过」。
-- `header` ≤12 字（如「验收 1」「接口可用」）。
-- 选项只有「通过」「不通过」；用户要补充说明走 Other。
+- **一次 1 条，禁止合并**：单独问、记结果再问下一条；不得合成一句「是否通过」。`header` ≤12 字，选项只有「通过」「不通过」（补充走 Other）。
+- **提问文案用大白话（内嵌精简 caveman 规则）**：默认启用、无需外部 skill；先给结论、一句一义、payload 逐字照抄；一句说清确认什么再问「通过吗？」，一问 ≤2 句、证据只留最关键 1 个；命令/路径/数字照抄，不堆命令、配置键与黑话；不确定或不可逆写完整句；例「归档后 6 项检查都正常，显示「已归档」。通过吗？」
+- 面向用户的汇报同样先给结论、一句一义。
 - 结果逐条写入 `XX-UAT.md`，每条一行（验收项 / 结果 pass 或 fail / 备注），不概括、不遗漏；骨架：
 
 ```markdown

@@ -2,6 +2,11 @@
 
 格式参考 Keep a Changelog；版本号遵循语义化版本。
 
+## 1.0.2 — 2027-01-01
+### 变更
+- 内置 caveman 文风（三档默认、不依赖外部 skill）：先给结论、一句一义、payload 逐字照抄，面向用户的提问与汇报默认短直白话；standard/full 规范见 `references/caveman.md`，min 内嵌精简版；不改 UAT 粒度与 `.planning/` 产物格式，详见 `docs/USAGE.md` §10
+- 三档版本号统一 1.0.2；standard / full 文件数分别 18 / 24
+
 ## 1.0.1 — 2027-01-01
 ### 修复
 - 归档后一致性校验：`audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 同时扫描 `.planning/phases/` 与 `.planning/archive/*/`，`milestone-close --archive` 后仍可 exit 0

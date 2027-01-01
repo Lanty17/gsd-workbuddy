@@ -26,3 +26,4 @@
 | TEST-02 | 冒烟测试补充 4 个修复的回归断言（归档后校验、`uat_mode=all`、config 自动归档、min→full 降级告警）并通过 | 高 | 完成 |
 | ENV-01 | 清理本机旧轻量 skill（备份到 `.workbuddy/backup/`，不入库） | 低 | 完成 |
 | RELEASE-02 | 三档版本统一 1.0.1 + CHANGELOG + 安装同步 + 提交推送与 tag | 中 | 完成（tag v1.0.1 + Release） |
+| VOICE-01 | 内置 caveman 文风：三档默认短、直、白话提问与汇报，不依赖外部 skill，不改 UAT 粒度与产物格式 | 高 | 完成 |

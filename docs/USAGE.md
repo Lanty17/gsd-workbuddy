@@ -120,6 +120,7 @@ Copy-Item -Recurse skill\gsd-standard "$env:USERPROFILE\.workbuddy\skills\gsd-st
 
 - **逐条问、一次 1 条**：每条验收项单独用 `AskUserQuestion` 提问，记下结果再问下一条。
 - 1 问 = 1 条验收项；`header` ≤12 字；选项只有「通过 / 不通过」，补充说明走 Other；禁止把多条合成「是否验收通过」。
+- 提问与汇报文案用内置 caveman 文风，三档通用规则与改写示例见 §10。
 
 ### 3.6 恢复与升级提示
 
@@ -233,7 +234,7 @@ ROADMAP 阶段状态：待做
 ### 4.7 两条硬规则
 
 - **子代理默认开**：`PLAN` 的「执行方式」必须判定并写理由；verify 自检默认派 Verifier（只读、干净上下文）；不派的例外必须写进 PLAN / SUMMARY / VERIFICATION。
-- **UAT 逐条问**：1 个 `AskUserQuestion` 问题只对应 1 条验收项（`header` ≤12 字、选项「通过 / 不通过」，补充说明走 Other）；**一次最多 2 条**，多条分轮问完；禁止把多条合成一句「是否验收通过」。
+- **UAT 逐条问**：1 个 `AskUserQuestion` 问题只对应 1 条验收项（`header` ≤12 字、选项「通过 / 不通过」，补充说明走 Other）；**一次最多 2 条**，多条分轮问完；禁止把多条合成一句「是否验收通过」；提问与汇报文案用内置 caveman 文风（见 §10）。
 
 ### 4.8 暂停 / 继续 / 换会话
 
@@ -404,7 +405,7 @@ MILESTONES.md：不存在
 - [ ] 在 `examples/sample/` 上说「**用 gsd-standard 继续**」→ 应读出「**阶段 02、步骤 discuss**」，建议写 `02-CONTEXT.md`（而不是当新项目重新初始化）
 - [ ] 在同一项目上说「**用 gsd-full 看看状态**」→ 读取 STATE / ROADMAP / config（若有），给出当前阶段与下一步
 - [ ] full 脚本：`node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs audit --root examples/sample` 与 `... health --root examples/sample` 均 exit 0
-- [ ] 到 verify 阶段：验收项**逐条单独提问**（1 问 = 1 条验收项、一次最多 2 条、多条分轮），而不是合并成一句「是否通过」；standard / full 的 PLAN「执行方式」写了判定与理由，自检默认派 Verifier
+- [ ] 到 verify 阶段：验收项**逐条单独提问**（1 问 = 1 条验收项、一次最多 2 条、多条分轮），而不是合并成一句「是否通过」；提问与汇报文案用内置 caveman 文风（§10），不堆命令与黑话；standard / full 的 PLAN「执行方式」写了判定与理由，自检默认派 Verifier
 - [ ] 若某档无反应：确认 `~/.workbuddy/skills/gsd-<tier>/SKILL.md` 存在、frontmatter 含对应 `name` 与 `description`，然后重开会话
 
 ## 9. 不移植项（相对 GSD Core 原版）
@@ -418,3 +419,25 @@ MILESTONES.md：不存在
 - forensics、安全门禁、broken-windows 检测、跨 AI 评审等重型机制。
 
 说明：`gsd-full` 已内置**轻量版**的 `audit` / `health` 一致性与状态检查，以及 `milestone-close` + `MILESTONES.md` + 可选归档的里程碑收尾，用于覆盖日常质量门禁；这与原版的里程碑审计 / 安全门禁不是同一量级，不视为移植了上述重型机制。
+
+## 10. 内置 caveman 文风（三档通用）
+
+三档默认启用、无需安装外部 skill；standard / full 规范见 `references/caveman.md`，min 内嵌精简版；面向用户的提问与汇报均适用。风格参考 [caveman](https://github.com/JuliusBrussee/caveman)：**先给结论、一句一义、payload 逐字照抄**。用户只需要回答「通过 / 不通过」，不需要先解码内部术语。
+
+规则（粒度不变，仍遵守 1 问 = 1 条验收项）：
+
+1. **先给结论、一句一义**：先说结果，一句只说一层意思；一句说清确认什么，再问「通过吗？」；一问 ≤2 句、每句尽量 ≤20 字，主动语态。
+2. **一问只说一件事**：多个缺陷拆成多条问，不塞进一句话。
+3. **证据只留最关键 1 个**：不罗列命令清单、配置键、类型标记与测试夹具细节。
+4. **不写内部黑话**：删掉「验收项 N/M」「缺陷 N 修复」「临时 fixture 实测」「exit 0」「auto / pass」「config.xxx」这类前缀与术语；换成「测过，都正常」「自动归档」「全列出来」。
+5. **payload 逐字照抄**：命令、路径、数字逐字保留原文，出现 `milestone-close --archive`、`158/158`、`2 条` 时不意译。
+6. **知道何时不缩**：涉及安全、不可逆操作或用户明显困惑时写完整句子，不硬套短句。
+
+对照示例（真实 UAT 改写）：
+
+| 旧（难懂） | 新（大白话） |
+|---|---|
+| 验收项 1/5：缺陷 1 修复 —— `milestone-close --archive` 归档后，`audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 全部 exit 0（临时 fixture 实测）；`next`/`state-check` 标「已归档」。这条通过吗？ | 归档后 6 项检查都正常，显示「已归档」。通过吗？ |
+| 验收项 2/5：缺陷 2+3 修复 —— `config.uat_mode=all` 时 `verify-collect` 列出全部 2 条（含 auto+pass 项）；`config.archive_on_milestone_close=true` 时 `milestone-close` 不带 `--archive` 也自动归档，随后 `audit` exit 0。这条通过吗？ | 拆成 2 问：①「开启全列后，2 条验收项都列出来。通过吗？」②「开启自动归档后，不带 `--archive` 也会归档，检查正常。通过吗？」 |
+
+`XX-UAT.md` 表格仍按原格式逐条记录（验收项 / 结果 / 备注），验收粒度与 `.planning/` 产物格式不变；只改**面向用户提问与汇报的措辞**。

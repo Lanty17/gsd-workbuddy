@@ -1,6 +1,6 @@
 # 状态
 
-- 当前阶段：07
+- 当前阶段：08
 - 当前步骤：done
 - 更新时间：2027-01-01
 
@@ -26,9 +26,11 @@
 - [x] Phase 06 完成（文档与发布，`06-UAT.md` 4 条 / 2 轮）：README 151 行 / USAGE 420 行 / COMPONENTS 40 行（16 类组件矩阵）/ CHANGELOG 19 行 / sample README；三档加载登记通过（`skill_management` 列出三档、旧 `gsd` 消失），按名加载待新会话确认（会话快照）；full 9 命令演练 exit 0；`tests/smoke.mjs` 7 组 139 项全过；发布 v1.0.0（commit + push main + tag v1.0.0 + GitHub Release）
 - [x] 里程碑 3 启动（2027-01-01）：Phase 07 discuss 完成——用户确认「归档后校验同时扫 phases + archive」「缺 VERIFICATION 降为 warning」「三档版本统一 1.0.1」；本机旧轻量 skill 已删除（备份 `.workbuddy/backup/`，不入库），`skill_management` 仅余三档 + 既有 2 个 skill
 - [x] Phase 07 完成（审计修复，`07-UAT.md` 5 条 / 3 轮）：4 缺陷修复（归档同扫 / `uat_mode` / `archive_on_milestone_close` / min→full VERIFICATION warning）+ 文档模板漂移 7 项 + 回归断言（`tests/smoke.mjs` 7 组 158 项全过）+ 三档 1.0.1 安装同步；Verifier 首轮 7 缺口全修；`audit --root .` exit 0；`MILESTONES.md` 已关闭；发布 v1.0.1（commit + push main + tag v1.0.1 + GitHub Release）
+- [x] Phase 08 完成（内置 caveman 文风，`08-UAT.md` 4 条 / 2 轮）：按 gsd-standard 走完 discuss → plan → execute → verify；三档默认启用内置 caveman，standard/full 新增 `references/caveman.md`、min 内嵌精简版（219 行），无需外部 skill；提问与汇报默认先给结论、一句一义、payload 逐字照抄；UAT 粒度与产物格式不变；smoke 158/158、audit 通过、三档安装一致
+- [x] Ship（2027-01-01，v1.0.2）：用户追加「发布吧」→ 三档版本统一 1.0.2、CHANGELOG / README 同步、安装同步、commit + push main + tag v1.0.2 + GitHub Release
 
 ## 下一步
-- 里程碑 3（v1.0.1）已完成；ROADMAP 7 个阶段全部完成、REQUIREMENTS 24 条全部完成/取消闭环
+- 里程碑 4（Phase 08）已完成；ROADMAP 8 个阶段全部完成、REQUIREMENTS 25 条全部完成/取消闭环
 - 可另开新里程碑（如：GSD Core 66 命令映射到 full / 插件打包 / 更多档位），或结束项目并归档 `.planning/`（`milestone-close --archive`，注意会移动 `phases/`）
 
 ## 关键决策
@@ -40,6 +42,7 @@
 - 脚本职责：零依赖 Node；standard 三命令（`init-check` / `state-check` / `next`），full 扩展（`config-check` / `coverage` / `verify-collect` / `audit` / `health` / `milestone-close` 等，最终以 04-TIERS-SPEC.md 为准）
 - Ship：只给操作指引（git 提交 / PR），不自动执行
 - 里程碑 3 决策（2027-01-01 用户确认）：归档后校验同时扫 `phases/` + `archive/`；完成阶段缺 `XX-VERIFICATION.md` 降为 warning（UAT 仍必需）；`uat_mode` / `archive_on_milestone_close` 在脚本层生效；三档版本统一 1.0.1；本机旧轻量 skill 删除（备份不入库）
+- 里程碑 4 决策（2027-01-01 用户确认）：caveman 内置进三档、不依赖外部 skill；文风覆盖面向用户的提问与汇报，`.planning/` 产物格式与 UAT 粒度不变；discuss 阶段原定「只定规则不发布」，后用户追加「发布吧」→ 升 1.0.2 并发布
 - 样例验证：`examples/sample/` 演练模式
 
 ## 未决问题

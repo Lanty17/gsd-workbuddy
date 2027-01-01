@@ -75,8 +75,8 @@ Phase XX: discuss → plan → execute → verify →（可选 ship）→ 下一
 2. 自检有 `fail` / `gap` → 回 Plan / Execute 建修复任务并执行，再重验。
 3. **用户验收**（硬粒度，不许合并）：
    - 先整理验收项清单：取 ROADMAP 阶段验收标准 + PLAN 中各任务的验收（同类合并后通常 3～6 条）
-   - **一条验收项 = 一个 `AskUserQuestion` 问题**：`question` 写「验收项 + 实测证据摘要」；`header` 用 ≤12 字短标签；选项给「通过 / 不通过」（补充说明走 Other）
-   - **一次调用最多 2 条**；清单超过 2 条就分多轮问完，全部问完再写 UAT 结论
+   - **一条验收项 = 一个 `AskUserQuestion` 问题**：`question` 按 `references/caveman.md` 写：一句说清确认什么 + 最关键 1 条实测结果 + 「通过吗？」，一问 ≤2 句；`header` 用 ≤12 字短标签；选项给「通过 / 不通过」（补充说明走 Other）
+   - **一次最多 2 条**；清单超过 2 条就分多轮问完，全部问完再写 UAT 结论
    - 禁止把多条验收项合成一句「是否验收通过」；禁止用总结性问句代替逐条确认
 4. 写 `XX-UAT.md`（模板 `templates/UAT.md`）：**每条验收项占一行**（与提问一一对应），结果 `pass` 或问题描述。
 5. 有失败项：记录问题 → 回 Plan / Execute 修 → 重新验收，直到通过。

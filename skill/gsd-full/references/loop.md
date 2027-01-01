@@ -96,7 +96,7 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
    - `coverage-aware` → 只把 `方式=human` 或 `结果!=pass` 的项交用户确认（`auto` 且 `pass` 的项直接采信 VERIFICATION 证据，不再逐条问）。
    - `all` → 全部验收项都问（`verify-collect` 已列出全部核查项）。
 5. **UAT 硬规则（不允许合并 / 简化）**：
-   - **1 个 `AskUserQuestion` 问题只对应 1 条验收项**；`question` 写「验收项 + 实测证据摘要」。
+   - **1 个 `AskUserQuestion` 问题只对应 1 条验收项**；`question` 按 `references/caveman.md` 写：一句说清确认什么 + 最关键 1 条实测结果 + 「通过吗？」，一问 ≤2 句；
    - **一次最多 2 条**；超过 2 条就分多轮问完，全部问完再写 UAT 结论。
    - **禁止**把多条验收项合并成一句「是否验收通过」；禁止用总结性问句代替逐条确认。
    - `header` ≤12 字短标签；选项给「通过 / 不通过」（补充说明走 Other）。

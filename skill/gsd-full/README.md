@@ -23,7 +23,7 @@ Copy-Item -Recurse skill\gsd-full "$env:USERPROFILE\.workbuddy\skills\gsd-full"
 
 三档独立、可同时安装到 `~/.workbuddy/skills/`，互不覆盖（分属 `gsd-min` / `gsd-standard` / `gsd-full` 三个目录）。
 
-## 目录（23 个文件）
+## 目录（24 个文件）
 
 ```
 gsd-full/
@@ -35,6 +35,7 @@ gsd-full/
 │   ├── state-and-files.md         .planning 目录结构与字段约定 + 命令与退出码
 │   ├── config.md                  config.json 9 键：类型、默认值、枚举、缺省即默认规则
 │   ├── components.md              WorkBuddy 全组件适配矩阵（用 / 降级 / 不用 + 三档）
+│   ├── caveman.md              内置 caveman 文风规范（默认启用、无需外部 skill）
 │   └── recovery.md                暂停 / 继续 / 换会话 / milestone 中途恢复 / 故障
 ├── templates/
 │   ├── PROJECT.md                 项目目标、范围、约束、成功标准
@@ -54,6 +55,8 @@ gsd-full/
 └── scripts/
     └── gsd.mjs                    零依赖校验脚本（9 命令）
 ```
+
+提问与汇报文案使用内置 caveman 文风规范（`references/caveman.md`），默认启用、无需外部 skill。
 
 ## 校验脚本（9 命令）
 

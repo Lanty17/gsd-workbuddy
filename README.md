@@ -1,8 +1,8 @@
 # GSD × WorkBuddy 适配
 
-> **English**: [GSD (Get Shit Done)](https://github.com/open-gsd/gsd-core) is a spec-driven workflow for AI coding agents. This repo adapts its core loop into three independent WorkBuddy skills — **`gsd-min`** (single file), **`gsd-standard`** (17 files), and **`gsd-full`** (23 files) — all at **v1.0.1**. State lives in plain Markdown under `.planning/`, so work resumes across sessions. Install via `node scripts/install.mjs` (or copy `skill/gsd-<tier>/` into `~/.workbuddy/skills/`), verify with `node tests/smoke.mjs` (7 groups, 158 checks), read `docs/USAGE.md` for usage. MIT licensed.
+> **English**: [GSD (Get Shit Done)](https://github.com/open-gsd/gsd-core) is a spec-driven workflow for AI coding agents. This repo adapts its core loop into three independent WorkBuddy skills — **`gsd-min`** (single file), **`gsd-standard`** (18 files), and **`gsd-full`** (24 files) — all at **v1.0.2**. State lives in plain Markdown under `.planning/`, so work resumes across sessions. Install via `node scripts/install.mjs` (or copy `skill/gsd-<tier>/` into `~/.workbuddy/skills/`), verify with `node tests/smoke.mjs` (7 groups, 158 checks), read `docs/USAGE.md` for usage. MIT licensed.
 
-把 [GSD（Get Shit Done）](https://github.com/open-gsd/gsd-core) 的核心循环适配成 WorkBuddy 三档独立 skill：**`gsd-min`**（极简）/ **`gsd-standard`**（标准）/ **`gsd-full`**（全量），版本统一 **1.0.1**。三档共用同一套 `.planning/`（纯 Markdown）产物约定，换会话可恢复、可换档继续；用户只说「gsd」时默认走标准档。
+把 [GSD（Get Shit Done）](https://github.com/open-gsd/gsd-core) 的核心循环适配成 WorkBuddy 三档独立 skill：**`gsd-min`**（极简）/ **`gsd-standard`**（标准）/ **`gsd-full`**（全量），版本统一 **1.0.2**。三档共用同一套 `.planning/`（纯 Markdown）产物约定，换会话可恢复、可换档继续；用户只说「gsd」时默认走标准档。
 
 - 调研对照：`open-gsd/gsd-core` 原版 × WorkBuddy 平台能力（14 维度差异分析）见 `.planning/phases/01-research-and-decide/01-RESEARCH.md`
 - 本项目自身的开发记录（Phase 01~07）都在 `.planning/`，按同样的 discuss → plan → execute → verify 流程留档
@@ -29,13 +29,13 @@
 ```
 skill/gsd-min/            极简档（1 个文件）
   SKILL.md                单文件自包含：四步循环、产物骨架、UAT 规则、恢复、升级提示
-skill/gsd-standard/       标准档（17 个文件）
+skill/gsd-standard/       标准档（18 个文件）
   SKILL.md                薄编排入口：流程路由 + 核心原则 + 纪律
   README.md               安装 / 目录 / 命令 / 变更记录
   references/             loop.md / subagents.md / state-and-files.md / recovery.md（×4）
   templates/              10 个 .planning 产物模板
   scripts/gsd.mjs         零依赖校验脚本（3 命令）
-skill/gsd-full/           全量档（23 个文件）
+skill/gsd-full/           全量档（24 个文件）
   SKILL.md                薄编排入口：流程路由 + full 门禁 + config 摘要 + 9 命令
   README.md               安装 / 目录 / 命令 / 关系 / 变更记录
   references/             loop / subagents / state-and-files / config / components / recovery（×6）
@@ -46,7 +46,7 @@ tests/smoke.mjs           冒烟测试：7 组 158 项（结构 / frontmatter / 
 examples/sample/          样例项目：按流程建成的 todo CLI（含完整 .planning 产物）
 docs/USAGE.md             使用手册（选档 / 各档用法 / 切换升级 / 故障速查 / 验证清单）
 docs/COMPONENTS.md        WorkBuddy 全组件适配矩阵（组件 / 结论 / 三档 / 方式）
-CHANGELOG.md              版本变更记录（1.0.1 / 1.0.0 / 0.2.0 / 0.1.0）
+CHANGELOG.md              版本变更记录（1.0.2 / 1.0.1 / 1.0.0 / 0.2.0 / 0.1.0）
 .planning/                本仓库自己的项目记录（PROJECT / REQUIREMENTS / ROADMAP / STATE / phases/）
 ```
 
@@ -141,6 +141,7 @@ node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs milestone-close --root <项目
 | Phase 05 三档实现 | 完成 | 3 个 skill（`gsd-min` 1 文件 / `gsd-standard` 17 / `gsd-full` 23）+ `scripts/install.mjs` + `tests/smoke.mjs`（7 组 139 项全过） |
 | Phase 06 文档与发布 | 完成（v1.0.0） | README / `docs/USAGE.md` / `docs/COMPONENTS.md` / `CHANGELOG.md` / 各 skill README 统一三档口径；发布提交见 git 历史 |
 | Phase 07 审计修复 | 完成（v1.0.1） | 4 个缺陷修复（归档后校验同扫 `phases/` + `archive/`、`verify-collect` 读 `uat_mode`、`milestone-close` 读 `archive_on_milestone_close`、min→full 缺 VERIFICATION 降 warning）+ 文档/模板漂移修复 + 冒烟回归增至 7 组 158 项 |
+| Phase 08 内置 caveman 文风 | 完成（v1.0.2） | 三档默认内置 caveman 文风（standard/full `references/caveman.md`、min 内嵌精简版），提问与汇报先给结论、一句一义、payload 逐字照抄；不改 UAT 粒度与产物格式 |
 | 真实加载与触发 | 通过 | `skill_management` 列出 `gsd-min` / `gsd-standard` / `gsd-full`（旧 `gsd` 不再列出）；新会话已按名加载 `gsd-full` 成功（三档 frontmatter 同构）；install 副本与仓库 `diff -r` 一致 |
 
 ## 不移植项（相对 GSD Core 原版）

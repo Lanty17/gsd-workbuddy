@@ -11,8 +11,21 @@
 | 05 | tier-implementation | 落地三个独立 skill（gsd-min / gsd-standard / gsd-full）、安装脚本与自动化测试 | 完成 |
 | 06 | validation-and-release | 三档加载与演练验证、文档更新、1.0.0 发布 | 完成 |
 | 07 | audit-fixes | 修复 gsd-full 独立审计发现的 4 个缺陷与 3 处文档漂移，发布 1.0.1 | 完成 |
+| 08 | caveman-voice | 把 caveman 文风内置进三档 skill，UAT 提问与汇报默认短、直、白话 | 完成 |
 
-> 里程碑 1：Phase 01–03（v0.2.0，已完成）。里程碑 2：Phase 04–06（v1.0.0 三档适配）。里程碑 3：Phase 07（v1.0.1 审计修复）。
+> 里程碑 1：Phase 01–03（v0.2.0，已完成）。里程碑 2：Phase 04–06（v1.0.0 三档适配）。里程碑 3：Phase 07（v1.0.1 审计修复）。里程碑 4：Phase 08（内置 caveman 文风）。
+
+## 阶段 08：内置 caveman 文风（caveman-voice）
+- 交付物：
+  - `skill/gsd-standard/references/caveman.md`、`skill/gsd-full/references/caveman.md`：内置文风规范
+  - `skill/gsd-min/SKILL.md` 内嵌精简版；三档 `SKILL.md` / `references/loop.md` / `templates/UAT.md` 指向内置规范
+  - `docs/USAGE.md` §10、`docs/COMPONENTS.md`、`CHANGELOG.md` Unreleased 同步
+- 验收标准：
+  - 三档默认启用 caveman 文风，无需安装外部 skill
+  - UAT 提问按「一句说清 + 1 条关键证据 + 通过吗？」改写，1 问 = 1 条验收项不变
+  - `node tests/smoke.mjs` 全部通过；`gsd-full audit --root .` 通过；三档安装目录与仓库一致
+  - 版本号仍 1.0.1；工作区改动未提交
+- 验收结果：通过（`08-UAT.md`，4 条 / 2 轮）
 
 ## 阶段 01：调研与形态决策（research-and-decide）
 - 交付物：

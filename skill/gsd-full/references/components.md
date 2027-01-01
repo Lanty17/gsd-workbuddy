@@ -11,7 +11,7 @@
 |---|---|---|---|
 | Skill 机制 | 用 | min ✅ 单文件 / standard ✅ 全套 / full ✅ 全套 | 三个独立 skill 目录，`SKILL.md` frontmatter 用 `description` 区分档位与触发词（min / standard / full 互斥可辨）；三档共用 `.planning/` 约定，产物跨档兼容 |
 | Agent 子代理 | 用 | min — 不强制（仅一句可选提示） / standard ✅ 场景表（Researcher / Planner / Executor / Verifier） / full ✅ 全员（新增 PlanChecker / Auditor；wave 并行；后台 + `TaskOutput`） | 一律 `Agent` + `subagent_type: "general-purpose"`，角色靠 `references/subagents.md` 的自包含 prompt 约束；子代理不写 `.planning/`，主会话落盘 |
-| AskUserQuestion | 用 | min ✅ 逐条确认（简化：一次 1 条） / standard ✅ 初始化 ≤3 问 + discuss 1–3 决策 + UAT 逐条（1 问 = 1 条，一次 ≤2） / full ✅ 同 standard，且覆盖感知（只问 `human` 项 / 非 pass 项） | 多条分轮问；`header` ≤12 字；选项「通过 / 不通过」；补充走 Other 自由输入；禁止合并成「是否验收通过」 |
+| AskUserQuestion | 用 | min ✅ 逐条确认（简化：一次 1 条） / standard ✅ 初始化 ≤3 问 + discuss 1–3 决策 + UAT 逐条（1 问 = 1 条，一次 ≤2） / full ✅ 同 standard，且覆盖感知（只问 `human` 项 / 非 pass 项） | 多条分轮问；`header` ≤12 字；选项「通过 / 不通过」；补充走 Other 自由输入；禁止合并成「是否验收通过」；提问与汇报文案用内置 caveman 规范（`references/caveman.md`） |
 | 文件与搜索 | 用 | min ✅ / standard ✅ / full ✅ | `Read` `Write` `Edit` `Glob` `Grep`，全部读写 `.planning/` 与项目文件；`.planning/` 是唯一权威状态 |
 | Bash / Node 脚本 | 用（可降级） | min ❌ 不用（无脚本） / standard ✅ `init-check` / `state-check` / `next` / full ✅ 上述 + `config-check` / `coverage` / `verify-collect` / `audit` / `health` / `milestone-close` | 零依赖 `scripts/gsd.mjs`（仅内置模块，Node 18+）；**无 Node 时降级为按 `references/state-and-files.md` 字段清单人工核对**，流程不卡死 |
 | WebFetch / WebSearch | 用（按需） | min — / standard 可选（plan 的轻量调研） / full ✅ RESEARCH 阶段必用（除非 `config.research: "off"`） | Researcher 子代理查证并带来源；查不到写「未知」，不编造 |

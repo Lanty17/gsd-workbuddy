@@ -3,7 +3,7 @@ name: gsd-full
 description: "GSD 全量版（WorkBuddy 适配全量档）：初始化 → 讨论 → 计划 → 执行 → 验收 →（可选 Ship）→ 里程碑收尾，核心循环 + 子代理全员（Researcher / Planner / PlanChecker / Executor / Verifier / Auditor）+ RESEARCH 门禁 + PlanChecker 复核写 VALIDATION + wave 并行执行 + 覆盖感知验收 + config.json 9 键 + 里程碑归档（MILESTONES.md / archive）+ 9 命令校验脚本（init-check / state-check / next / config-check / coverage / verify-collect / audit / health / milestone-close），用 .planning/ 文件跨会话记状态。仅当用户明确说 gsd-full /「GSD 全量流程」时使用；用户说 gsd-min 或「极简 GSD」时用极简档，说 gsd-standard /「GSD 标准流程」/ 只说「gsd」时用标准档。普通问答和日常编码任务不要调用。"
 description_zh: "GSD 全量版（WorkBuddy 适配全量档）：初始化 → 讨论 → 计划 → 执行 → 验收 →（可选 Ship）→ 里程碑收尾，核心循环 + 子代理全员（Researcher / Planner / PlanChecker / Executor / Verifier / Auditor）+ RESEARCH 门禁 + PlanChecker 复核写 VALIDATION + wave 并行执行 + 覆盖感知验收 + config.json 9 键 + 里程碑归档（MILESTONES.md / archive）+ 9 命令校验脚本（init-check / state-check / next / config-check / coverage / verify-collect / audit / health / milestone-close），用 .planning/ 文件跨会话记状态。仅当用户明确说 gsd-full /「GSD 全量流程」时使用；用户说 gsd-min 或「极简 GSD」时用极简档，说 gsd-standard /「GSD 标准流程」/ 只说「gsd」时用标准档。普通问答和日常编码任务不要调用。"
 description_en: "GSD full workflow adapted for WorkBuddy: init -> discuss -> plan -> execute -> verify -> (optional) ship -> milestone close; core loop + all six subagent roles (Researcher / Planner / PlanChecker / Executor / Verifier / Auditor) + RESEARCH gate + PlanChecker review writing VALIDATION + wave-parallel execution + coverage-aware acceptance + config.json (9 keys) + milestone archiving (MILESTONES.md / archive) + nine validation script commands (init-check / state-check / next / config-check / coverage / verify-collect / audit / health / milestone-close), with .planning/ files for cross-session state. Use ONLY when the user explicitly says gsd-full / 'GSD full flow'; if the user says gsd-min / 'minimal GSD' use the minimal tier, and if they say gsd-standard / 'GSD standard flow' / just 'gsd' use the standard tier. Never auto-trigger on ordinary Q&A or daily coding tasks."
-version: 1.0.1
+version: 1.0.2
 display_name: "GSD Full"
 display_name_en: "GSD Full"
 visibility: "public"
@@ -25,6 +25,7 @@ visibility: "public"
 | `references/config.md` | `config.json` 9 键：类型、默认值、枚举、缺省即默认规则、`config-check` 用法 |
 | `references/components.md` | WorkBuddy 全组件适配矩阵（用 / 降级 / 不用 + 三档）与组件使用位置索引 |
 | `references/recovery.md` | 暂停 / 继续 / 换会话、`milestone` 中途恢复、常见故障、档位切换注意 |
+| `references/caveman.md` | 内置 caveman 文风规范（默认启用、无需外部 skill；提问与汇报文案） |
 | `templates/` | 14 个模板：根四件套（`PROJECT.md` / `REQUIREMENTS.md` / `ROADMAP.md` / `STATE.md`）+ 阶段 8 个（`CONTEXT.md` / `RESEARCH.md` / `PLAN.md` / `VALIDATION.md` / `SUMMARY.md` / `VERIFICATION.md` / `UAT.md` / `UI-SPEC.md`）+ `config.json` + `MILESTONES.md` |
 | `scripts/gsd.mjs` | 9 命令校验脚本（见下表），零依赖（仅 `node:fs` / `node:path`） |
 
@@ -64,7 +65,7 @@ STATE 步骤枚举：`discuss | plan | execute | verify | ship | milestone | don
 1. **RESEARCH 门禁**：`config.research != "off"`（默认 `auto`）时，plan 前必须有 `XX-RESEARCH.md`，事实带来源，查不到写「未知」；设为 `off` 时须在 PLAN 里注明「无需调研」。
 2. **PlanChecker + VALIDATION**：`plan_check: true`（默认）时 Planner 草案须经 PlanChecker 复核，结论写 `XX-VALIDATION.md`（轮次 / 复核人 / 检查项 / 问题 / 修订 / 结论），最多 `plan_check_rounds` 轮（默认 2，0 = 仅 1 次）；用尽仍 fail → 停下向用户列问题，不进 execute。
 3. **wave 并行**：execute 按依赖分层成 wave，`wave_parallel: true`（默认）且同波 ≥2 任务时，同一条消息并行派多个 Executor；长任务用后台 + `TaskOutput` 取回；SUMMARY 记录每个 wave 的任务与结果。
-4. **覆盖感知 UAT**：`verify` 用 `verify-collect` 筛出 `方式=human` 或 `结果!=pass` 的项才交用户（`uat_mode: "coverage-aware"`，默认）；`uat_mode: "all"` 则全部验收项都问。粒度不变：**1 问 = 1 条**验收项、一次最多 2 条、多条分轮，禁止合并成「是否验收通过」。
+4. **覆盖感知 UAT**：`verify` 用 `verify-collect` 筛出 `方式=human` 或 `结果!=pass` 的项才交用户（`uat_mode: "coverage-aware"`，默认）；`uat_mode: "all"` 则全部验收项都问。粒度不变：**1 问 = 1 条**验收项、一次最多 2 条、多条分轮，禁止合并成「是否验收通过」。提问与面向用户的汇报用内置 caveman 文风：一句说清确认什么再问「通过吗？」，不堆命令、配置键与内部黑话（细则见 `references/caveman.md`，默认启用、无需外部 skill）
 5. **audit + milestone-close**：里程碑收尾必须 `audit` exit 0（一致性审计无 problems）且 `milestone-close` exit 0；后者追加 `MILESTONES.md` 一节，`--archive` 把 `phases/` 移到 `archive/milestone-<YYYY-MM-DD>/`，`--dry-run` 只报告不写盘。
 
 ## config 摘要（`.planning/config.json`，可选；缺省即默认）
@@ -120,7 +121,7 @@ node scripts/gsd.mjs milestone-close [--root <项目根>] [--json] [--archive] [
 - `discuss`：`references/config.md`（`ui_phase` 判定）
 - `plan`：`references/subagents.md`（Researcher / Planner / PlanChecker 模板）+ `references/loop.md` 的 10 条自检
 - `execute`：`references/subagents.md`（wave 并行、后台任务、Executor 模板）
-- `verify`：`references/subagents.md`（Verifier 模板）+ `references/loop.md` 的 UAT 规则（覆盖感知）
+- `verify`：`references/subagents.md`（Verifier 模板）+ `references/loop.md` 的 UAT 规则（覆盖感知）+ `references/caveman.md`
 - `milestone`：`references/loop.md` 的 milestone 小节 + `references/subagents.md`（Auditor 模板）+ `references/config.md`（归档开关）
 - 恢复 / 换会话 / 故障：`references/recovery.md`；组件能力边界（后台、连接器等）：`references/components.md`
 

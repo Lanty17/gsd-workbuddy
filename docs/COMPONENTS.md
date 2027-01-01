@@ -6,7 +6,7 @@ gsd 三档（`gsd-min` / `gsd-standard` / `gsd-full`）如何在 WorkBuddy 现�
 |---|---|---|---|
 | Skill 机制 | 用 | min ✅ 单文件 / standard ✅ 全套 / full ✅ 全套 | 三个独立 skill 目录，`SKILL.md` 的 `description` 区分档位与触发词（min / standard / full 互斥可辨）；三档共用同一套状态目录约定，产物跨档兼容 |
 | Agent 子代理 | 用 | min — 不强制（仅一句可选提示） / standard ✅ 场景表（Researcher / Planner / Executor / Verifier） / full ✅ 全员（新增 PlanChecker / Auditor；wave 并行；后台 + `TaskOutput`） | 一律 `Agent` + `subagent_type: "general-purpose"`，角色靠自包含 prompt 模板约束；子代理不写状态文件，由主会话落盘 |
-| AskUserQuestion | 用 | min ✅ 逐条确认（简化：一次 1 条） / standard ✅ 初始化 ≤3 问 + discuss 1–3 决策 + UAT 逐条（1 问 = 1 条，一次 ≤2） / full ✅ 同 standard，且覆盖感知（只问 `human` 项 / 非 pass 项） | 多条分轮问；`header` ≤12 字；选项「通过 / 不通过」；补充走 Other 自由输入；禁止合并成「是否验收通过」 |
+| AskUserQuestion | 用 | min ✅ 逐条确认（简化：一次 1 条） / standard ✅ 初始化 ≤3 问 + discuss 1–3 决策 + UAT 逐条（1 问 = 1 条，一次 ≤2） / full ✅ 同 standard，且覆盖感知（只问 `human` 项 / 非 pass 项） | 多条分轮问；`header` ≤12 字；选项「通过 / 不通过」；补充走 Other 自由输入；禁止合并成「是否验收通过」；提问与汇报文案用内置 caveman 规范（standard/full `references/caveman.md`、min 内嵌） |
 | 文件与搜索工具 | 用 | min ✅ / standard ✅ / full ✅ | `Read` `Write` `Edit` `Glob` `Grep`；状态文件是唯一权威状态，产物与项目代码全部经这些工具读写 |
 | Bash / Node 脚本 | 用（可降级） | min ❌ 不用（无脚本） / standard ✅ `init-check` / `state-check` / `next` / full ✅ 上述 + `config-check` / `coverage` / `verify-collect` / `audit` / `health` / `milestone-close` | 零依赖 `scripts/gsd.mjs`（仅内置模块，Node 18+）；**无 Node 时降级为按字段清单人工核对**，流程不卡死 |
 | WebFetch / WebSearch | 用（按需） | min — / standard 可选（plan 的轻量调研） / full ✅ 调研阶段必用（除非 `config.research: "off"`） | 由 Researcher 子代理查证并带来源；查不到写「未知」，不编造 |
