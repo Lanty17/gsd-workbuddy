@@ -1,17 +1,39 @@
 # GSD × WorkBuddy 适配
 
-> **English**: [GSD (Get Shit Done)](https://github.com/open-gsd/gsd-core) is a spec-driven workflow for AI coding agents. This repo adapts its core loop into three independent WorkBuddy skills — **`gsd-min`** (single file), **`gsd-standard`** (18 files), and **`gsd-full`** (24 files) — all at **v1.0.2**. State lives in plain Markdown under `.planning/`, so work resumes across sessions. Install via `node scripts/install.mjs` (or copy `skill/gsd-<tier>/` into `~/.workbuddy/skills/`), verify with `node tests/smoke.mjs`, read `docs/USAGE.md` for usage. MIT licensed.
+> **状态落盘 · 门禁前置 · 验收逐条。**
 
-把 [GSD（Get Shit Done）](https://github.com/open-gsd/gsd-core) 的核心循环适配成 WorkBuddy 三档独立 skill：**`gsd-min`**（极简）/ **`gsd-standard`**（标准）/ **`gsd-full`**（全量），版本统一 **1.0.2**。三档共用同一套 `.planning/`（纯 Markdown）产物约定，换会话可恢复、可换档继续；用户只说「gsd」时默认走标准档。
+把 [GSD（Get Shit Done）](https://github.com/open-gsd/gsd-core) 的核心循环适配成 WorkBuddy 三档独立 skill：**`gsd-min`**（极简，1 文件）/ **`gsd-standard`**（标准，18 文件）/ **`gsd-full`**（全量，24 文件），版本统一 **1.0.2**。三档共用同一套 `.planning/`（纯 Markdown）产物约定，换会话可恢复、可换档继续；用户只说「gsd」时默认走标准档。
 
-- 调研对照：`open-gsd/gsd-core` 原版 × WorkBuddy 平台能力（14 维度差异分析）见 `.planning/phases/01-research-and-decide/01-RESEARCH.md`
-- 本项目自身的开发记录都在 `.planning/`，按同样的 discuss → plan → execute → verify 流程留档
-- 文档：`docs/USAGE.md`（使用手册）、`docs/COMPONENTS.md`（WorkBuddy 全组件适配矩阵）
-- 变更记录：`CHANGELOG.md`
+**English**: GSD (Get Shit Done) is a spec-driven workflow for AI coding agents. This repo adapts its core loop into three independent WorkBuddy skills — `gsd-min` / `gsd-standard` / `gsd-full`, all at v1.0.2, sharing one plain-Markdown `.planning/` convention. MIT licensed.
 
-**📚 使用手册：[docs/USAGE.md](docs/USAGE.md)** —— 覆盖选档、安装、核心循环、`.planning/` 约定、校验脚本、UAT 硬规则、恢复与换会话、换档、config.json、故障速查。本 README 只留「5 分钟能跑起来」的最小集，其余细节全部跳转手册对应小节。
+## 解决什么
 
-**🎬 全流程对话案例：[docs/TUTORIAL.md](docs/TUTORIAL.md)** —— gsd-standard 档完整对话记录（节选）：初始化、两个阶段循环、换会话恢复与验收不通过的修法，看完知道每一轮会发生什么。
+AI 写代码的三个常见翻车点，对应三道防线：
+
+| 翻车点 | GSD 的答案 |
+|---|---|
+| 会话越滚越长，模型开始忘事、跑偏、自相矛盾 | 重活派给干净上下文的子代理，主会话只做编排与落盘 |
+| 会话一断，进度跟着聊天记录一起蒸发 | 每步结论写进 `.planning/`，换会话读 `STATE.md` 接着干 |
+| 「做完了」全凭一张嘴 | 验收逐条 UAT：1 问 = 1 条验收项，没实测的不许写通过 |
+
+## 工作方式
+
+每个阶段走同一套五步循环：
+
+1. **discuss** — 动手前把实现决策问清，落成 `XX-CONTEXT.md`
+2. **plan** — 拆任务、排依赖、过计划自检，产出 `XX-01-PLAN.md`
+3. **execute** — 逐任务按验收方式实测（standard / full 默认派子代理干重活）
+4. **verify** — Verifier 核查 + 逐条 UAT 问你，fail 就回炉重修
+5. **ship / milestone**（可选）— 提交指引、里程碑收尾与归档
+
+## 文档地图
+
+| 想做什么 | 去哪 |
+|---|---|
+| 看一遍全流程（从初始化到第二次循环结束，含换会话恢复与验收不通过） | [docs/TUTORIAL.md](docs/TUTORIAL.md) |
+| 查选档 / 安装 / 产物约定 / 脚本命令 / UAT 细则 / 换档 | [docs/USAGE.md](docs/USAGE.md) |
+| 查 WorkBuddy 组件适配边界（用 / 降级 / 不用） | [docs/COMPONENTS.md](docs/COMPONENTS.md) |
+| 查版本变更 | [CHANGELOG.md](CHANGELOG.md) |
 
 ## 三档总表
 
@@ -22,9 +44,9 @@
 | references / templates | 无（最小骨架内嵌） | references ×4 / templates ×10 | references ×6 / templates ×14 |
 | 子代理 | 不强制（主会话默认，任务大可自派） | 默认开（Researcher / Planner / Executor / Verifier，例外留痕） | 全角色（+ PlanChecker / Auditor）+ wave 并行 + 后台可选 |
 | 门禁与验收 | 计划 4 条内嵌自检；UAT 逐条（1 问 = 1 条） | 6 条自检；Verifier 默认 + UAT 逐条 | RESEARCH 门禁 + PlanChecker 复核（`XX-VALIDATION.md`）+ 10 条自检 + 覆盖感知验收（只问 `human` / 非 pass 项） |
-| 脚本 | 无 | 3 命令：`init-check` / `state-check` / `next` | 9 命令：上述 3 个 + `config-check` / `coverage` / `verify-collect` / `audit` / `health` / `milestone-close` |
+| 脚本 | 无 | 3 命令：`init-check` / `state-check` / `next` | 9 命令：上述 3 个 + `config-check` / `coverage` / `verify-collect` / `verify-fingerprint` / `audit` / `health` / `milestone-close` |
 | config.json | 无 | 无 | 支持（`.planning/config.json`，9 个键，缺省即默认） |
-| 里程碑收尾 | 无 | 无 | `milestone-close` + `MILESTONES.md` + 归档（`archive/`，`config.archive_on_milestone_close: true` 或 `--archive`） |
+| 里程碑收尾 | 无 | 无 | `milestone-close` + `MILESTONES.md` + 版本化归档（哨兵排除、未决项拦截，详见 [USAGE §校验脚本](docs/USAGE.md#校验脚本)） |
 | 适用场景 | 小项目、原型、快速迭代、无 Node 常驻环境 | 常规项目、需要子代理与结构化校验 | 长周期、多阶段、需要质量门禁与一致性审计 |
 
 ## 目录结构
@@ -39,18 +61,21 @@ skill/gsd-standard/       标准档（18 个文件）
   templates/              10 个 .planning 产物模板
   scripts/gsd.mjs         零依赖校验脚本（3 命令）
 skill/gsd-full/           全量档（24 个文件）
-  SKILL.md                薄编排入口：流程路由 + full 门禁 + config 摘要 + 9 命令
+  SKILL.md                薄编排入口：流程路由 + full 门禁 + config 摘要 + 10 命令
   README.md               安装 / 目录 / 命令 / 关系 / 变更记录
   references/             loop / subagents / state-and-files / config / components / recovery（×6）
   templates/              14 个模板（根四件套 + 阶段 8 个 + config.json + MILESTONES.md）
-  scripts/gsd.mjs         零依赖校验脚本（9 命令）
+  scripts/gsd.mjs         零依赖校验脚本（10 命令）
 scripts/install.mjs       安装脚本：把三档复制到 ~/.workbuddy/skills/gsd-<tier>（支持 dry-run / 清理旧安装）
+scripts/measure-tokens.mjs 会话 token 用量聚合器（只读本地会话记录，选档 / 优化参考）
 tests/smoke.mjs           冒烟测试：`node tests/smoke.mjs`（仓库根执行，零依赖）
 docs/USAGE.md             使用手册（选档 / 安装 / 核心循环 / 脚本 / UAT / 恢复 / 换档 / config / 故障速查）
+docs/TUTORIAL.md          全流程对话案例（从项目开始到第二次循环结束）
 docs/COMPONENTS.md        WorkBuddy 全组件适配矩阵（组件 / 结论 / 三档 / 方式）
-CHANGELOG.md              版本变更记录（1.0.2 / 1.0.1 / 1.0.0 / 0.2.0 / 0.1.0）
-.planning/                本仓库自己的项目记录（PROJECT / REQUIREMENTS / ROADMAP / STATE / phases/）
+CHANGELOG.md              版本变更记录
 ```
+
+> 项目自身的 GSD 开发记录（`.planning/`）不入库：`.gitignore` 已忽略，本地保留，流程与三档产物约定一致。
 
 ## 安装
 
@@ -95,6 +120,8 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.workbuddy\skills" | Out-N
 用 gsd-standard 继续                  # 恢复到 .planning/STATE.md 记录的步骤
 ```
 
+第一次用？跟一遍 [docs/TUTORIAL.md](docs/TUTORIAL.md) 的对话案例，从初始化到第二次循环结束。
+
 脚本用法（可选，用于结构校验与下一步推导）：
 
 ```bash
@@ -103,13 +130,14 @@ node ~/.workbuddy/skills/gsd-standard/scripts/gsd.mjs init-check  --root <项目
 node ~/.workbuddy/skills/gsd-standard/scripts/gsd.mjs state-check --root <项目根>
 node ~/.workbuddy/skills/gsd-standard/scripts/gsd.mjs next        --root <项目根> --json
 
-# 全量档 9 命令
+# 全量档 10 命令
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs init-check      --root <项目根>
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs state-check     --root <项目根>
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs next            --root <项目根> --json
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs config-check    --root <项目根>
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs coverage        --root <项目根>
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs verify-collect  --root <项目根>
+node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs verify-fingerprint --root <项目根>
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs audit           --root <项目根>
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs health          --root <项目根>
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--dry-run]
@@ -121,8 +149,10 @@ node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs milestone-close --root <项目
 
 ## 不移植项（相对 GSD Core 原版）
 
-66 个具体命令 + 6 个命名空间路由、hooks / statusline / 上下文余量监控、npx 安装器与多 runtime 转换、自定义 agent 定义文件、forensics / 安全与包合法性门禁 / broken-windows 账本 / 跨 AI 评审收敛。`gsd-full` 已提供轻量版 `audit`（一致性审计）/ `health`（只读概览）/ `milestone-close`（里程碑收尾与归档）。详见 `01-RESEARCH.md` §4.4 与 [USAGE §其他](docs/USAGE.md#其他)。
+66 个具体命令 + 6 个命名空间路由、hooks / statusline / 上下文余量监控、npx 安装器与多 runtime 转换、自定义 agent 定义文件、forensics / 安全与包合法性门禁 / broken-windows 账本 / 跨 AI 评审收敛。`gsd-full` 已提供轻量版 `audit`（一致性审计）/ `health`（只读概览）/ `milestone-close`（里程碑收尾与归档）。取舍依据见 [USAGE §其他](docs/USAGE.md#其他)。
 
 ## License
 
 [MIT](LICENSE) © 2026-2027 Lan ty
+
+**模型负责生成，流程负责兜底。**

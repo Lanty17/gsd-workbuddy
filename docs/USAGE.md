@@ -87,7 +87,7 @@ node scripts/install.mjs --profile all --cleanup-legacy   # 顺带删除旧版 g
 
 ## 校验脚本
 
-零依赖（仅 `node:fs` / `node:path`，Node 18+），standard 3 命令、full 9 命令（含前 3 个）。通用调用：`node scripts/gsd.mjs <command> --root <项目根> [--json]`；`--root` 默认当前目录；`milestone-close` 另支持 `--archive` / `--dry-run`。退出码：`0` 通过 / `1` 校验发现问题 / `2` 用法或环境错误（未知命令、缺 `.planning/`）。`next` 只读不改文件。无 Node 时按 `references/state-and-files.md` 字段清单人工核对，流程不卡死。
+零依赖（仅 `node:fs` / `node:path`，Node 18+），standard 3 命令、full 10 命令（含前 3 个）。通用调用：`node scripts/gsd.mjs <command> --root <项目根> [--json]`；`--root` 默认当前目录；`milestone-close` 另支持 `--archive` / `--dry-run`。退出码：`0` 通过 / `1` 校验发现问题 / `2` 用法或环境错误（未知命令、缺 `.planning/`）。`next` 只读不改文件。无 Node 时按 `references/state-and-files.md` 字段清单人工核对，流程不卡死。
 
 | 命令 | 档 | 作用 |
 |---|---|---|
@@ -97,9 +97,10 @@ node scripts/install.mjs --profile all --cleanup-legacy   # 顺带删除旧版 g
 | `config-check` | full | 校验 `config.json`（缺失 = 全默认值，exit 0） |
 | `coverage` | full | 需求闭环追踪：每条需求是否被 PLAN 引用、被 VERIFICATION / UAT 验证 |
 | `verify-collect` | full | 按 `uat_mode` 收集待用户确认的验收项清单 |
+| `verify-fingerprint` | full | 生成 VERIFICATION 指纹行（覆盖 SUMMARY 与其「改动文件」）；audit 据此重查 stale |
 | `audit` | full | 一致性审计（只读）；缺 `XX-VERIFICATION.md` 只 warning，由 UAT 兜底 |
 | `health` | full | 只读概览：当前状态 / 阶段产物矩阵 / 需求统计 / config 摘要 |
-| `milestone-close` | full | 里程碑收尾：校验全完成后写 `MILESTONES.md`；归档由 config 或 `--archive` 触发，exit 1 时不写盘 |
+| `milestone-close` | full | 里程碑收尾：校验全完成后写 `MILESTONES.md`；归档由 config 或 `--archive` 触发（`--version` 可版本化目录），有未决项默认拦截，exit 1 时不写盘 |
 
 ## UAT 硬规则
 

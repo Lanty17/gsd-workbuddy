@@ -27,7 +27,7 @@ Copy-Item -Recurse skill\gsd-full "$env:USERPROFILE\.workbuddy\skills\gsd-full"
 
 ```
 gsd-full/
-├── SKILL.md                       薄编排入口（流程路由 + full 门禁 + config 摘要 + 9 命令 + 纪律）
+├── SKILL.md                       薄编排入口（流程路由 + full 门禁 + config 摘要 + 10 命令 + 纪律）
 ├── README.md                      本文件（安装 / 目录 / 命令 / 关系 / 变更记录）
 ├── references/
 │   ├── loop.md                    各步执行手册（含 ship 增强、milestone、10 条自检、失败回退）
@@ -53,12 +53,12 @@ gsd-full/
 │   ├── config.json                默认值示例（9 键）
 │   └── MILESTONES.md              里程碑记录（# 里程碑记录 + 一节示例）
 └── scripts/
-    └── gsd.mjs                    零依赖校验脚本（9 命令）
+    └── gsd.mjs                    零依赖校验脚本（10 命令）
 ```
 
 提问与汇报文案使用内置 caveman 文风规范（`references/caveman.md`），默认启用、无需外部 skill。
 
-## 校验脚本（9 命令）
+## 校验脚本（10 命令）
 
 ```bash
 node scripts/gsd.mjs --help
@@ -68,9 +68,10 @@ node scripts/gsd.mjs next            --root <项目根> --json
 node scripts/gsd.mjs config-check    --root <项目根>
 node scripts/gsd.mjs coverage        --root <项目根>
 node scripts/gsd.mjs verify-collect  --root <项目根>
+node scripts/gsd.mjs verify-fingerprint --root <项目根>
 node scripts/gsd.mjs audit           --root <项目根>
 node scripts/gsd.mjs health          --root <项目根>
-node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--dry-run]
+node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--version <X.Y|X.Y.Z>] [--dry-run]
 ```
 
 | 命令 | 参数 | 作用 |
@@ -81,6 +82,7 @@ node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--dry-run]
 | `config-check` | `--root` `--json` | 校验 `.planning/config.json`：缺失 exit 0（用默认值）、未知键 warning、非法值 exit 1 |
 | `coverage` | `--root` `--json` | 需求闭环：REQUIREMENTS 每行是否被 PLAN（计划）与 VERIFICATION / UAT（验证）引用 |
 | `verify-collect` | `--root` `--json` | 从 `XX-VERIFICATION.md` 收集待确认项：默认 `方式=human` 或 `结果!=pass`，`config.uat_mode=all` 时列出全部 |
+| `verify-fingerprint` | `--root` `--json` | 生成可粘贴的 VERIFICATION 指纹行（覆盖 SUMMARY 与其「改动文件」），供 audit stale 重查 |
 | `audit` | `--root` `--json` | 一致性审计（只读）：根文件 / STATE / 已完成阶段产物齐备性 / 需求闭环 / ROADMAP 对齐；同时扫 `phases/` 与 `archive/`，缺 VERIFICATION 只 warning（UAT 缺失仍是 problem） |
 | `health` | `--root` `--json` | 只读概览：当前阶段与步骤、产物矩阵、需求统计、config 摘要、MILESTONES 记录数 |
 | `milestone-close` | `--root` `--json` `--archive` `--dry-run` | 里程碑收尾：校验全部阶段完成与需求闭环 → 追加 `MILESTONES.md`；`config.archive_on_milestone_close: true` 或 `--archive` 时归档 `phases/`；`--dry-run` 只报告 |
