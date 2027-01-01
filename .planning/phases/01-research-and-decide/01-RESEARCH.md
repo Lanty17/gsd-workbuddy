@@ -1,7 +1,7 @@
-# Phase 01 调研：GSD Core × WorkBuddy × gsd-lite
+# Phase 01 调研：GSD Core × WorkBuddy 适配分析
 
 - 调研时间：2026-12-31
-- 目的：摸清 GSD 原版核心循环与跨 runtime 机制，对照 WorkBuddy 平台能力与现有 gsd-lite，给出适配形态建议（DECIDE-01）
+- 目的：摸清 GSD 原版核心循环与跨 runtime 机制，对照 WorkBuddy 平台能力与既有轻量 skill，给出适配形态建议（DECIDE-01）
 
 ## 0. 信息来源
 
@@ -12,7 +12,7 @@
 | `docs/explanation/the-phase-loop.md` | 五步循环的设计理由、`.planning/` 状态流转 |
 | `docs/ARCHITECTURE.md` | 五层架构、33 个 agent、wave 并行、安装器与 5 个 runtime 抽象点、CLI 与 hooks |
 | `docs/how-to/install-on-your-runtime.md` | 安装器路径、各 runtime 命令语法、hooks 注册 |
-| 本地 `~/.workbuddy/skills/gsd-lite/` | `SKILL.md`（frontmatter + 流程说明）、`references/templates.md` |
+| 既有轻量 skill 目录 | `SKILL.md`（frontmatter + 流程说明）、`references/templates.md` |
 | 本会话平台上下文 + 环境探测 | WorkBuddy 工具面；Windows，Node v22.23.4 / Python 3.13.14 / git 2.55.0 |
 
 注：`glittercowboy/get-shit-done` 仓库已停止开发，README 明示开发迁至 `open-gsd/gsd-core`，本文均以 gsd-core 为准。
@@ -86,12 +86,12 @@
 
 图例：✅ 已具备 / ⚠️ 部分具备（需改写或降级）/ ❌ 缺失
 
-| 维度 | GSD Core 原版 | gsd-lite（现状） | WorkBuddy 平台 | 适配结论 |
+| 维度 | GSD Core 原版 | 既有轻量 skill（现状） | WorkBuddy 平台 | 适配结论 |
 |---|---|---|---|---|
 | 核心循环 | Discuss → (UI) → Plan → Execute → Verify → Ship（+里程碑） | 初始化 → Discuss → Plan → Execute → Verify（四步） | 无内置概念，由 skill 定义 | 保留四步对齐核心循环；Ship 设计为可选轻装版（git 提交 / github PR），不强制 |
 | 入口与命令 | 66 具体 skill + 6 命名空间路由；`/gsd-new-project`、`/gsd-onboard` | 单个 skill 触发，初始化会话里 2～3 问 | skill 目录 + `/name` 触发；无多命令命名空间 | 一个 skill 承担全流程，内部用「路由表」分流动作（初始化/下一阶段/恢复），不迁就 66 个 skill |
 | 产物完备度 | PROJECT/REQUIREMENTS/ROADMAP/STATE/config + CONTEXT/RESEARCH/PLAN(+VALIDATION)/SUMMARY/VERIFICATION/UAT | 根四件套 + CONTEXT/PLAN/SUMMARY/UAT | 文件系统可写任意结构 | 补齐 RESEARCH（轻量）与 VERIFICATION；`config.json` 用可选默认值；模板全部落 `.planning/` 风格并带模板文件 |
-| 子代理与上下文 | 33 个专职 agent；fresh 200k；wave 并行；模型解析；上下文余量监控 | 「满足 ≥2 条规则才开子代理」，只用 general-purpose | Agent 工具：并行/后台/独立上下文，无自定义 agent 文件 | skill 内置 4 个角色 prompt 模板（researcher/planner/executor/verifier），子代理一律 general-purpose + 自包含 prompt；并行规则沿用 gsd-lite 的判断并借鉴原版 wave 分组 |
+| 子代理与上下文 | 33 个专职 agent；fresh 200k；wave 并行；模型解析；上下文余量监控 | 「满足 ≥2 条规则才开子代理」，只用 general-purpose | Agent 工具：并行/后台/独立上下文，无自定义 agent 文件 | skill 内置 4 个角色 prompt 模板（researcher/planner/executor/verifier），子代理一律 general-purpose + 自包含 prompt；并行规则沿用既有轻量 skill 的判断并借鉴原版 wave 分组 |
 | 状态管理 | STATE.md 正文为权威 + `gsd-tools state.*` 加锁写；disk-strict 完成判定 | STATE.md 手改，无校验 | 无边；可写脚本 | 轻量 CLI（可选）做 `init` 结构校验、STATE 关键字段检查、下一步推导；无脚本时降级为 skill 纪律检查 |
 | 用户交互 | AskUserQuestion + `--auto/--batch/--text/--assumptions` 等开关 | AskUserQuestion，一次 1～2 条验收 | AskUserQuestion 完全等价 | 收敛为默认交互提问 + 「自动模式」约定（能自决的不问）；不实现 flag 面 |
 | 质量门禁 | plan-checker 三循环、需求/决策覆盖门禁、TDD、安全审计、包合法性、broken-windows 账本 | 仅 UAT 逐条验收 | 无 | 核心循环版只保留：计划自检清单（对应 plan-checker 的精简）+ UAT 逐条验收；其余列入「不做的范围」 |
@@ -107,13 +107,13 @@
 
 | 方案 | 内容 | 优点 | 缺点 |
 |---|---|---|---|
-| A. 单个 Skill 完整版 | 新建 `~/.workbuddy/skills/gsd/`：薄 `SKILL.md` + `references/*.md` + `templates/*.md`，无脚本 | 安装即用、零依赖、和 gsd-lite 同构、最容易验证 | 状态校验/下一步推导全靠模型自觉，结构化校验能力弱 |
+| A. 单个 Skill 完整版 | 新建 `~/.workbuddy/skills/gsd/`：薄 `SKILL.md` + `references/*.md` + `templates/*.md`，无脚本 | 安装即用、零依赖、和既有轻量 skill 同构、最容易验证 | 状态校验/下一步推导全靠模型自觉，结构化校验能力弱 |
 | B. Skill + 轻量脚本 | 在 A 基础上加 `scripts/gsd.mjs`（零依赖 Node 单文件）：`init` 校验 `.planning/` 结构、`state` 读/校验 STATE、`next` 推导下一步、`check` 列验收项 | 把原版 `gsd-tools` 的确定性部分拿回来；Node 22 已在机器上 | 脚本要自己维护并测；子代理调用脚本要写清路径 |
 | C. 文档规范 + 模板 | 不做 skill，只出一套 Markdown 规范和模板文件 | 最轻 | 不能「开箱触发」，每步要人工照抄 |
 
 ### 4.2 推荐：B（Skill + 轻量脚本，先 A 后 B 渐进）
 理由：
-1. 独立新建 skill 保留 gsd-lite 已定；与 gsd-lite 同构的目录最容易验证，也不破坏现有使用。
+1. 独立新建 skill 保留既有轻量 skill 已定；与既有轻量 skill 同构的目录最容易验证，也不破坏现有使用。
 2. 核心循环的对齐点不在「命令多」，而在**薄编排器 + 新鲜上下文子代理 + 落盘产物 + 有门禁的验收**——这四件事 WorkBuddy 都能做；平台缺的是 hooks/statusline（不可移植，用纪律替代）和确定性状态命令（可用一个小脚本补上）。
 3. 脚本只做确定性、低风险的事（结构/字段校验、下一步推导、模板拷贝），不碰网络、不装依赖；无脚本时流程也能走（降级为人工检查），不会把 skill 卡死。
 4. 暂不做插件：插件不增加可用的 agent/hooks 面，只是分发形态；单 skill 足够本阶段验证，之后要分享再包插件即可。
@@ -130,7 +130,7 @@ skill/gsd/                       # 源码在本仓库，安装时复制到 ~/.wo
   templates/                     # PROJECT / REQUIREMENTS / ROADMAP / STATE / CONTEXT / PLAN / SUMMARY / UAT / RESEARCH / VERIFICATION
   scripts/gsd.mjs                # 可选：init-check / state-check / next
 ```
-与 gsd-lite 的差异定位：gsd-lite 保留不动（轻量四步、纯 skill 无脚本）；新 skill 是完整版核心循环（含 RESEARCH/VERIFICATION、角色化子代理、可选 Ship、结构校验），两者可并存，由用户显式触发区分。
+与既有轻量 skill 的差异定位：既有轻量 skill 保留不动（轻量四步、纯 skill 无脚本）；新 skill 是完整版核心循环（含 RESEARCH/VERIFICATION、角色化子代理、可选 Ship、结构校验），两者可并存，由用户显式触发区分。
 
 ### 4.4 明确不移植（本版范围外）
 - 66 个命令 / 6 个命名空间 meta-skill、`--auto/--batch/--chain` 等完整 flag 面
@@ -141,7 +141,7 @@ skill/gsd/                       # 源码在本仓库，安装时复制到 ~/.wo
 ## 5. 建议的 Phase 02 范围（待确认）
 
 1. **任务 1**：落地 `skill/gsd/` 骨架：`SKILL.md`（frontmatter + 路由 + 纪律）+ `references/loop.md`、`subagents.md`、`state-and-files.md`、`recovery.md`
-2. **任务 2**：落地 `templates/` 全套模板（与原版 + gsd-lite 对齐并精简）
+2. **任务 2**：落地 `templates/` 全套模板（与原版 + 既有轻量 skill 对齐并精简）
 3. **任务 3**：落地 `scripts/gsd.mjs`（零依赖，`init-check` / `state-check` / `next`；带 `--help` 与退出码说明）
 4. **任务 4**：安装到 `~/.workbuddy/skills/gsd/` 并做冒烟检查（skill 可被识别、脚本可跑）
 
@@ -150,6 +150,6 @@ Phase 03 仍按原路线图：在样例项目上跑通 discuss → plan → exec
 ## 6. 待用户确认项
 
 1. 形态建议采纳 B（Skill + 轻量脚本）还是 A（纯 Skill）？
-2. 新 skill 名称：建议 `gsd`（与 gsd-lite 区分），备选 `gsd-workbuddy`
+2. 新 skill 名称：建议 `gsd`（与既有轻量 skill 区分），备选 `gsd-workbuddy`
 3. 源文件放本仓库 `skill/gsd/`、安装时复制到 `~/.workbuddy/skills/gsd/`，是否同意？
 4. 可选 Ship 步骤是否纳入核心循环（默认：作为可选，不强制）？

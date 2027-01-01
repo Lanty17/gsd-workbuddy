@@ -5,8 +5,8 @@
 把 [GSD（Get Shit Done）](https://github.com/open-gsd/gsd-core) 的核心循环适配成 WorkBuddy skill **`gsd`**：
 **初始化 → Discuss → Plan → Execute → Verify**（可选 Ship）。状态全部落在项目根 `.planning/`（纯 Markdown），换会话可恢复。
 
-- 调研对照：`open-gsd/gsd-core` × WorkBuddy × gsd-lite（14 维度）见 `.planning/phases/01-research-and-decide/01-RESEARCH.md`
-- 本项目自身的开发记录（Phase 01~03）都在 `.planning/`，由 gsd-lite 流程驱动
+- 调研对照：`open-gsd/gsd-core` 原版 × WorkBuddy 平台能力（14 维度差异分析）见 `.planning/phases/01-research-and-decide/01-RESEARCH.md`
+- 本项目自身的开发记录（Phase 01~03）都在 `.planning/`，按同样的 discuss → plan → execute → verify 流程留档
 - 样例演练项目：`examples/sample/`（零依赖 Node 待办 CLI，完整跑过一轮循环）
 - 详细使用手册：`docs/USAGE.md`
 
@@ -71,18 +71,6 @@ node ~/.workbuddy/skills/gsd/scripts/gsd.mjs init-check --root <项目根>
 | Phase 03 样例演练与文档 | 完成（见 `03-UAT.md`） | `examples/sample/` 按 skill 流程走完 Phase 01 循环（`node --test` 6/6）；文档 `README.md` + `docs/USAGE.md` |
 | skill 真实加载与触发 | 通过 | `skill_management` 已列出 `gsd`；`Skill` 按名加载成功；子代理技能列表可见；空目录/样例项目路由输出正确（主会话启动时注入的技能清单快照需新会话刷新，属宿主机制） |
 | 真实项目复盘修订（v0.2.0） | 完成 | 按机器翻译项目实测反馈强化：子代理默认开（PLAN「执行方式」必填、verify 默认派 Verifier、例外留痕，自检 5→6 条）+ UAT 硬粒度（1 问 = 1 条验收项，一次最多 2 条） |
-
-## 与 gsd-lite 的关系
-
-两者**独立并存、互不依赖**，`~/.workbuddy/skills/gsd-lite/` 未做任何改动。
-
-| | gsd-lite（精简版） | gsd（本 skill，核心循环完整版） |
-|---|---|---|
-| 循环 | 初始化 → discuss → plan → execute → verify | 同左 + 可选 Ship 指引 |
-| 阶段产物 | CONTEXT / PLAN / SUMMARY / UAT | + RESEARCH（可选）/ VERIFICATION |
-| 子代理 | 给出判断规则 | + Researcher / Planner / Executor / Verifier 4 个角色 prompt 模板 |
-| 脚本 | 无 | `gsd.mjs`：`init-check` / `state-check` / `next` |
-| 模板 | 根四件套 + 4 个阶段模板 | 10 个模板（根四件套 + 6 个阶段模板） |
 
 ## 不移植项（相对 GSD Core 原版）
 

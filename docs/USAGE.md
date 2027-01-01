@@ -6,7 +6,6 @@
 
 - **用**：用户显式要求「用 gsd」「按 gsd 流程」「用 GSD 开个项目 / 继续」，或显式提到 skill 名 `gsd`。
 - **不用**：普通问答、单文件小修、临时调试（skill 的 description 已写明「不要对日常任务自动触发」）。
-- 和 `gsd-lite` 同时安装时：说 `gsd-lite` / 「按 GSD 走一遍」用精简版；说 `gsd` / 「用 gsd 流程」用本 skill（更完整：RESEARCH / VERIFICATION、角色化子代理、校验脚本）。
 
 ## 2. 安装、升级、卸载
 
@@ -160,14 +159,6 @@ node scripts/gsd.mjs --help
 - [ ] 到 verify 阶段：验收项**逐条单独提问**（1 问 = 1 条验收项，一次最多 2 条），而不是合并成一句「是否通过」；PLAN 的「执行方式」写了判定与理由，阶段自检默认派 Verifier
 - [ ] 若第 1 条无反应：确认文件在 `~/.workbuddy/skills/gsd/SKILL.md`，frontmatter 含 `name: gsd` 与 `description`，然后重开会话
 
-## 11. 与 gsd-lite 对比（简述）
+## 11. 不移植项（相对 GSD Core 原版）
 
-| | gsd-lite | gsd |
-|---|---|---|
-| 定位 | 精简轻量四步 | 核心循环完整版（WorkBuddy 适配） |
-| 阶段产物 | CONTEXT / PLAN / SUMMARY / UAT | + RESEARCH（可选）/ VERIFICATION |
-| 子代理 | 判断规则 | 默认场景表（Planner / Executor / Verifier / Researcher）+ 4 角色模板 |
-| 脚本 | 无 | `init-check` / `state-check` / `next` |
-| Ship | 无 | 可选指引（不自动执行） |
-
-不移植项（相对 GSD Core 原版）：66 命令 + 6 命名空间、hooks / statusline、安装器与多 runtime 转换、里程碑审计 / 安全门禁 / workspace 等，理由见 `.planning/phases/01-research-and-decide/01-RESEARCH.md` §4.4。
+66 命令 + 6 命名空间、hooks / statusline、安装器与多 runtime 转换、里程碑审计 / 安全门禁 / workspace 等，理由见 `.planning/phases/01-research-and-decide/01-RESEARCH.md` §4.4。

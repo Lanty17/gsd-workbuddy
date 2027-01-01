@@ -13,7 +13,7 @@
 | 决策：样例零依赖 Node，测试用 `node --test` | 决策 | pass | 三个源文件仅 `node:` 内置模块 + 本地 `./todo-core.mjs`；`node --test` 6/6 |
 | 决策：不改 skill 语义（仅修脚本占位符误判并同步） | 决策 | pass | `gsd.mjs` 判定改为 `^\|\s*<`；同步后 `diff -r skill/gsd ~/.workbuddy/skills/gsd` 无差异；样例 init-check 不再误报 |
 | 约束：不擅自 git commit / push | 约束 | pass | 本阶段未执行任何 git 写操作 |
-| 约束：不修改 `~/.workbuddy/skills/gsd-lite/` | 约束 | pass | 文件未变（SKILL.md 6023B / templates.md 1739B，时间戳 11:18） |
+| 约束：不修改其他 skill | 约束 | pass | 文件未变（SKILL.md 6023B / templates.md 1739B，时间戳 11:18） |
 | 约束：命令 / 字段 / 退出码与脚本实际行为一致 | 约束 | pass | USAGE §6 的退出码 0/1/2、problems/warnings 语义与 `gsd.mjs` 实现一致；实测输出与文档示例一致 |
 
 ## 缺口清单

@@ -10,10 +10,10 @@
 ## 约束
 - 参考基准：GitHub 原版仓库，现迁至 https://github.com/open-gsd/gsd-core （原 `glittercowboy/get-shit-done` 已停止开发）
 - 运行平台：WorkBuddy（skill 机制、子代理、状态文件、用户交互提问）
-- 已有基础：本地 `~/.workbuddy/skills/gsd-lite`（精简版 skill，仅 `SKILL.md` + `references/templates.md`）可作为起点参考
+- 已有基础：前期完成的轻量 skill（仅 `SKILL.md` + `references/templates.md`）可作为起点参考
 - 技术栈：未限定，调研后推荐
 
 ## 成功标准
-- 有一份 GSD 原版核心能力 × WorkBuddy 能力 × gsd-lite 的差异对照表，并给出适配形态建议与理由
+- 有一份 GSD 原版核心能力 × WorkBuddy 能力的差异对照表，并给出适配形态建议与理由
 - 产出的适配成品可在 WorkBuddy 中按 discuss → plan → execute → verify 跑通一个真实项目
 - 状态与交接全部落在 `.planning/`，换会话可恢复

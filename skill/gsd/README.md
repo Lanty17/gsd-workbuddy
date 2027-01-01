@@ -34,13 +34,9 @@ node scripts/gsd.mjs next        --root <项目根> --json
 
 退出码：0 通过 / 1 校验发现问题 / 2 用法或环境错误。需要 Node 18+，无第三方依赖。
 
-## 与 gsd-lite 的关系
-
-独立并存、互不依赖、不修改 gsd-lite。gsd-lite 是精简四步（无 RESEARCH / VERIFICATION、无脚本）；本 skill 是核心循环完整版（角色化子代理 + 结构校验 + 可选 Ship）。
-
 ## 设计依据
 
-调研与差异对照见项目仓库 `.planning/phases/01-research-and-decide/01-RESEARCH.md`（GSD Core × WorkBuddy × gsd-lite 14 维度对照）。
+调研与差异对照见项目仓库 `.planning/phases/01-research-and-decide/01-RESEARCH.md`（GSD Core × WorkBuddy 14 维度差异对照）。
 
 ## 变更记录
 

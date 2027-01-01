@@ -8,7 +8,7 @@
 
 ## 阶段 01：调研与形态决策（research-and-decide）
 - 交付物：
-  - GSD 原版核心能力 × WorkBuddy 能力 × gsd-lite 差异对照表
+  - GSD 原版核心能力 × WorkBuddy 能力差异对照表
   - 适配形态建议及理由（Skill / 插件 / 文档规范）
   - 经用户确认的后续实现范围
 - 验收标准：

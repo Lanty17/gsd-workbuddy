@@ -10,7 +10,7 @@
   - 任务 1：样例初始化，四件套写入，`init-check --root examples/sample` exit 0
   - 任务 2：样例 Phase 01 全循环（演练模式）——CONTEXT（6 项决策）→ PLAN（3 任务 + 5 条自检）→ 代码 3 文件 → `node --test` **6 tests / 6 pass / 0 fail** → VERIFICATION（15 条核查全 pass）→ UAT（演练书面记录）→ ROADMAP 阶段 01=完成、TODO-01~05=完成、STATE 进入阶段 02 discuss
   - 任务 3：恢复验证（脚本层）——`state-check --root examples/sample` exit 0；`next` 输出「阶段 02、步骤 discuss、缺 02-CONTEXT.md」并给出下一步建议；`--json` 正常
-  - 任务 4：仓库根 `README.md` + `docs/USAGE.md`（含安装/触发/五步表/字段约定/脚本/故障/新会话验证清单/与 gsd-lite 对比）
+  - 任务 4：仓库根 `README.md` + `docs/USAGE.md`（含安装/触发/五步表/字段约定/脚本/故障/新会话验证清单）
   - 任务 5：本仓库 `state-check` exit 0；`skill/gsd/` 仍 17 个文件；无临时文件残留
 - 遗留问题：
   - 真实 skill 加载与触发需**用户新会话**按 `docs/USAGE.md` §10 清单确认（本会话技能列表已固定，无法加载新 skill）
