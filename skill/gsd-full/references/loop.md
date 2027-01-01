@@ -113,7 +113,7 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
    - `ROADMAP.md` 本阶段状态改「完成」；`REQUIREMENTS.md` 中已交付需求置「完成」。
    - 还有下一阶段 → `STATE.md` 当前阶段改为下一阶段、步骤 `discuss`。
    - 已是最后阶段 → `STATE.md` 步骤置 `ship`（可选，见第 5 节；用户不需要 ship 时直接置 `milestone`）。
-   - **收尾建议清上下文**：主动建议用户 `/clear` 或新开会话（恢复口令：「gsd-standard 继续」或「gsd-full 继续」），不在同一会话连跑多个阶段——主会话历史越厚，每请求的上下文开销越大；`STATE.md` 已落盘，恢复十几秒接上。
+   - **收尾建议清上下文**：主动建议用户 `/clear` 或新开会话（新会话说「gsd-standard 继续」或「gsd-full 继续」即可恢复），不在同一会话连跑多个阶段——主会话历史越厚，每请求的上下文开销越大；`STATE.md` 已落盘，恢复十几秒接上。
 
 门禁：VERIFICATION 所有核查项 `pass`（无 fail / gap 残留）；UAT 无「不通过」。
 
