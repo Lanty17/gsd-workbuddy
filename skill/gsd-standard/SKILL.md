@@ -3,7 +3,7 @@ name: gsd-standard
 description: "GSD 标准工作流（WorkBuddy 适配标准版 gsd-standard）：初始化 → 讨论 → 计划 → 执行 → 验收（可选 Ship），核心循环 + 子代理默认开 + UAT 逐条确认 + 校验脚本三命令（init-check / state-check / next），用 .planning/ 文件跨会话记状态。用户说 gsd-standard、只说「gsd」或「按 GSD 流程」时默认用本档；明确说 gsd-min 或 gsd-full 时改用对应档。普通问答和日常编码任务不要调用。"
 description_zh: "GSD 标准工作流（WorkBuddy 适配标准版 gsd-standard）：初始化 → 讨论 → 计划 → 执行 → 验收（可选 Ship），核心循环 + 子代理默认开 + UAT 逐条确认 + 校验脚本三命令（init-check / state-check / next），用 .planning/ 文件跨会话记状态。用户说 gsd-standard、只说「gsd」或「按 GSD 流程」时默认用本档；明确说 gsd-min 或 gsd-full 时改用对应档。普通问答和日常编码任务不要调用。"
 description_en: "GSD standard workflow adapted for WorkBuddy (skill 'gsd-standard'): init -> discuss -> plan -> execute -> verify (+ optional ship) with .planning/ files for cross-session state; core loop + subagents on by default + item-by-item UAT + three validation script commands (init-check / state-check / next). Use this tier by default when the user says 'gsd-standard' or just 'gsd' / 'the GSD flow'; use gsd-min or gsd-full only when the user explicitly names that tier. Never auto-trigger on ordinary Q&A or daily coding tasks."
-version: 1.0.2
+version: 1.1.0
 display_name: "GSD Standard"
 display_name_en: "GSD Standard"
 visibility: "public"

@@ -2,12 +2,13 @@
 
 格式参考 Keep a Changelog；版本号遵循语义化版本。
 
-## Unreleased
+## 1.1.0 — 2027-01-01
 ### 新增
 - gsd-full 新增 `verify-fingerprint` 命令与 VERIFICATION 内容指纹；`audit` / `verify-collect` 接入 stale 重查（验收后文件变更报 stale）；`milestone-close --version` 版本化归档目录、哨兵目录排除、未决项审计
 - verify 失败自动诊断闭环：诊断 Executor → gap-closure PLAN → 只跑缺口（审计 #3，GAP-05）；UAT 断点续问（审计 #7 部分，GAP-05）；execute 断点恢复（SUMMARY 存在即跳过 + safe-resume 三选项门，审计 #4，GAP-06）；recovery 新增阶段作废流程（非破坏性，审计 #7，GAP-09）
 - PLAN 模板新增 YAML 元信息头（phase / plan_no / waves / depends / files / requirements / must_haves）；VALIDATION 模板新增「测试映射」小节（审计 #6，GAP-08）
 ### 变更
+- 三档版本号统一 1.1.0
 - `milestone-close` 未决项非空时默认拦截（`--allow-open-items` 放行）
 - 已完成阶段重 plan 拦截：`next` 输出 warning，放行须用户明示 + STATE 留痕（审计 #5，GAP-07）
 ### 修复

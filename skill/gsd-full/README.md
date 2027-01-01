@@ -127,6 +127,7 @@ node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--version <
 
 ## 变更记录
 
+- **1.1.0**（2027-01-01）：原版逐阶段对照审计的 8 条差距全部闭环——新增 `verify-fingerprint` 与 VERIFICATION 内容指纹 stale 重查、`milestone-close --version` 版本化归档与未决项拦截、verify 失败诊断闭环、断点恢复与 UAT 断点续问、重 plan 拦截、PLAN YAML 头与 VALIDATION 测试映射、阶段作废流程；同步修正文档计数与命令漂移；三档版本号统一 1.1.0。
 - **1.0.2**（2027-01-01）：内置 caveman 文风（三档默认、不依赖外部 skill）：先给结论、一句一义、payload 逐字照抄，面向用户的提问与汇报默认短直白话；standard/full 规范见 `references/caveman.md`，min 内嵌精简版；不改 UAT 粒度与 `.planning/` 产物格式；三档版本号统一 1.0.2，standard / full 文件数分别 18 / 24（full 10 命令脚本）。
 - **1.0.1**（2027-01-01）：修复审计发现的 4 个缺陷——归档后 `audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 同时扫描 `phases/` 与 `archive/`；`verify-collect` 读取 `config.uat_mode`；`milestone-close` 读取 `config.archive_on_milestone_close`；完成阶段缺 `XX-VERIFICATION.md` 降为 warning（UAT 兜底）。同步文档与模板漂移。
 - **1.0.0**（2027-01-01）：初版（全量档：三档体系、9 命令脚本、9 个 config 键、6 个子代理角色、里程碑收尾与归档）。
