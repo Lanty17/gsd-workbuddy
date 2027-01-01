@@ -26,7 +26,8 @@
   - 非法 config：`verify-collect` / `milestone-close` 按默认值运行并给 warning，不新增 problem
   - `node tests/smoke.mjs`：**通过 156 / 失败 2**（execute 结束时）；2 个失败均为仓库根 `audit` / `coverage`（依赖 Phase 07 的 `07-VERIFICATION.md` 与 `07-UAT.md` 引用 `ENV-01`，verify 阶段生成后复测通过——见 `07-VERIFICATION.md`）
   - 三档 `version: 1.0.1`；全仓扫描无旧轻量 skill 名
-- 遗留问题：无（`git commit/push/tag v1.0.1` 属 ship，待 UAT 通过后执行）
+- Ship（2027-01-01，v1.0.1）：`git commit f6ab5c3` 已推送 `main`（本地 = `origin/main`）；tag `v1.0.1` → `f6ab5c3`（本地已 fetch 可见）；GitHub Release https://github.com/Lanty17/gsd-workbuddy/releases/tag/v1.0.1 ；`milestone-close` 已写入 `.planning/MILESTONES.md`（2027-01-01，7 阶段 / 24 需求全部闭环）；署名 `Lan ty <Lanty17@users.noreply.github.com>`
+- 遗留问题：无
 - 偏差 / 调整：
   - 根 `README.md` 由主会话在冒烟测试后更新（需要最终断言数 156），未交给任务 2 Executor——属计划内文件，仅执行人调整
   - `readPhaseDirFiles(root, dirName)` 实际以 `listFilesIn(dirPath)` 取代（同语义、入参改为绝对路径），与计划表述一致

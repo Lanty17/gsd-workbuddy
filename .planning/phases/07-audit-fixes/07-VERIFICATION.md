@@ -9,7 +9,7 @@
 | 用户验收 2：`config.uat_mode=all` 列全部核查项 + `config.archive_on_milestone_close=true` 自动归档 | 验收标准 | human | pass | `uat_mode=all` → `verify-collect`「待用户确认 2 条」含 `[auto / pass] DEMO-01 实现`；不带 `--archive` 的 `milestone-close` 自动移动 `phases/01-demo` → `archive/milestone-<日期>/`，随后 `audit` exit 0（待用户逐条确认） |
 | 用户验收 3：min 形态项目切 full 后 `audit` exit 0（仅 warning） | 验收标准 | human | pass | 删除 `01-VERIFICATION.md` 的 fixture：`audit` exit 0 + 提醒「缺少 01-VERIFICATION.md（gsd-min 产物或未写；由 01-UAT.md 兜底）」；再删 `01-UAT.md` → exit 1；`coverage` exit 0（待用户逐条确认） |
 | 用户验收 4：`smoke` 全过 + 文档/版本/安装一致 | 验收标准 | human | pass | 修复后 `node tests/smoke.mjs` 158/158 通过（exit 0）；`audit --root .` exit 0；三档 `version: 1.0.1`；`node scripts/install.mjs --profile all` 后三档 `diff -r` 一致；Verifier 抽查文档准确性通过（待用户逐条确认） |
-| 用户验收 5：发布收尾（RELEASE-02：v1.0.1：commit + push main + tag + Release） | 验收标准 | human | gap | RELEASE-02 的版本 / CHANGELOG / 安装同步已完成；git commit / push / tag 属 ship，尚未执行（待用户确认后执行） |
+| 用户验收 5：发布收尾（RELEASE-02：v1.0.1：commit + push main + tag + Release） | 验收标准 | human | pass | 用户确认「通过并发布」；commit `f6ab5c3` 已推送 `main`（远端一致）；tag `v1.0.1` → `f6ab5c3`；GitHub Release https://github.com/Lanty17/gsd-workbuddy/releases/tag/v1.0.1 |
 | 需求 AUDIT-01（归档后校验同扫 `phases/` + `archive/`） | 需求 | auto | pass | 6 命令归档后 exit 0；`gsd.mjs` 新增 `phaseSearchBases` / `allPhaseDirs` / `phaseFiles.path` / `collectPhaseTexts` 双目录扫描 |
 | 需求 AUDIT-02（`verify-collect` 读 `config.uat_mode`） | 需求 | auto | pass | `{"uat_mode":"all"}` → 2 条；无 config → 1 条（仅 human）；`--json` 含 `info.uatMode` |
 | 需求 AUDIT-03（`milestone-close` 读 `config.archive_on_milestone_close`） | 需求 | auto | pass | config true 且不带 `--archive` → 自动归档；`--dry-run` 输出「（config.archive_on_milestone_close=true）」；`info.archiveFromConfig` |
@@ -51,4 +51,4 @@ Verifier 首轮（7 项）与本轮修复：
 
 ## 缺口清单（当前）
 
-- 无未修代码/文档缺口；`RELEASE-02` 的 commit / push / tag 为既定 ship 步骤（见 `07-UAT.md` 第 5 条），待用户确认后执行。
+- 无（Verifier 首轮 7 项缺口全部修复并复测；`RELEASE-02` 已在 ship 执行完成：commit `f6ab5c3`、tag `v1.0.1`、Release 已建；最终复测 `node tests/smoke.mjs` 158/158、`audit --root .` exit 0）
