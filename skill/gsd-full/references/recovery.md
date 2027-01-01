@@ -35,20 +35,22 @@
 要点：
 - 幂等靠「同日同阶段不重复追加」，但**归档是移动操作**，不可重复执行；恢复时优先 `--dry-run` 看清状态。
 - `milestone-close` 校验不通过（exit 1）时不写盘，补齐后再跑（见 §4）。
+- `config.archive_on_milestone_close: true` 时 `milestone-close` 会自动归档（等价 `--archive`），恢复时不用再手动加 `--archive`；`--dry-run` 会写明「（config.archive_on_milestone_close=true）」。
 - 归档后若还要继续新阶段：阶段目录需重新建立在 `.planning/phases/`，`ROADMAP.md` 保留历史状态即可。
+- 归档后校验仍能通过：`state-check` / `next` / `health`（以及 `audit` / `coverage` / `verify-collect`）同时扫描 `.planning/phases/` 与 `.planning/archive/*/`（`phases/` 优先、归档兜底），归档后跑这三条应仍 exit 0；`state-check` / `next` 输出阶段目录时标「（已归档）」，`health` 标「（归档）」。
 
 ## 4. 常见故障
 
 | 现象 | 原因 / 定位 | 处理 |
 |---|---|---|
-| `state-check` 报阶段目录缺失 | STATE 的 `当前阶段` 指向 `.planning/phases/XX-<slug>/` 但目录不存在（或 slug / 补零写错） | 建目录（含 `XX-CONTEXT.md` 骨架）或把 STATE 的阶段号改成实际目录；阶段号两位补零、slug 小写连字符 |
+| `state-check` 报阶段目录缺失 | STATE 的 `当前阶段` 指向 `.planning/phases/XX-<slug>/` 但目录不存在（或 slug / 补零写错），且 `.planning/archive/*/` 里也没有同名目录（脚本会同时扫描归档） | 建目录（含 `XX-CONTEXT.md` 骨架）或把 STATE 的阶段号改成实际目录；阶段号两位补零、slug 小写连字符 |
 | `state-check` 报步骤非法 | `当前步骤` 不在 `discuss | plan | execute | verify | ship | milestone | done` 内 | 改成合法枚举；**`milestone` 只在 `gsd-full` 允许**，standard / min 用 `ship` 或 `done`；同时确认没有把 `init` 写成步骤（初始化不入 STATE 步骤） |
 | `init-check` 提示占位符 | 根四件套里还留着模板占位文本（如 `<项目名>`、`TBD`、`待填`） | 逐处替换为真实内容；表格缺列 / 状态非法同样按 `init-check` 输出改 |
 | `config-check` exit 1 | `.planning/config.json` 类型 / 枚举 / 范围错，或 JSON 解析失败、顶层非对象 | 按 `problems` 逐条改 JSON（键名、类型、允许值见 `references/config.md`）；**或直接删除 `config.json` 回到全部默认值**；只有 warning（未知键）时 exit 0，不必处理 |
 | `config-check` exit 2 | 找不到 `.planning/`，或参数用法错 | 确认 `--root <项目根>` 正确；`.planning/` 不存在则先 `init` |
-| `verify-collect` exit 1 | 当前阶段缺 `XX-VERIFICATION.md`，或表头缺 `核查项 / 类型 / 方式 / 结果 / 证据` 五列 | 派 Verifier 补写 VERIFICATION（表头五列齐全、`方式 = auto \| human`、`结果 = pass \| fail`）；表头列名一字不改；补好重跑即可列出待确认清单 |
-| `audit` exit 1 | ROADMAP 状态 = 完成的阶段缺 CONTEXT / PLAN / SUMMARY / VERIFICATION / UAT；UAT 或 VERIFICATION 有 `fail`；需求状态 = 完成但未被验证引用 | 按 `audit` 输出的问题清单补产物（缺哪个补哪个）或修状态（回退阶段状态、修 UAT / VERIFICATION 结果并重验）；`audit` 只读，不会替你改文件 |
-| `milestone-close` exit 1 | 仍有阶段未完成，或仍有需求不在 {完成, 取消}，或需求未被验证引用 | 不写盘是正确的：先补齐未完成阶段 / 未闭环需求（修状态或回退阶段），再跑；`--archive` 前先 `--dry-run` 确认将移动的目录 |
+| `verify-collect` exit 1 | 当前阶段缺 `XX-VERIFICATION.md`，或表头缺 `核查项 / 类型 / 方式 / 结果 / 证据` 五列 | 派 Verifier 补写 VERIFICATION（表头五列齐全、`方式 = auto \| human`、`结果 = pass \| fail`）；表头列名一字不改；补好重跑即可列出待确认清单。脚本读 `config.uat_mode`：默认 `coverage-aware` 只列 `方式=human` 或 `结果!=pass` 项，`all` 列全部项（`--json` 的 `info.uatMode` 为当前 `uat_mode`） |
+| `audit` exit 1 | ROADMAP 状态 = 完成的阶段缺 CONTEXT / PLAN / SUMMARY / UAT；UAT 或 VERIFICATION 有 `fail`；需求状态 = 完成但未被验证引用 | 按 `audit` 输出的问题清单补产物（缺哪个补哪个）或修状态（回退阶段状态、修 UAT / VERIFICATION 结果并重验）；`audit` 只读，不会替你改文件。已完成阶段缺 `XX-VERIFICATION.md` **只 warning** 不算问题（`gsd-min` 产物或未写，由 `XX-UAT.md` 兜底），缺 `XX-UAT.md` 才阻断；`audit` 同时扫描 `phases/` 与 `archive/`，归档后仍可 exit 0 |
+| `milestone-close` exit 1 | 仍有阶段未完成，或仍有需求不在 {完成, 取消}，或需求未被验证引用 | 不写盘是正确的：先补齐未完成阶段 / 未闭环需求（修状态或回退阶段），再跑；`--archive` 前先 `--dry-run` 确认将移动的目录。`config.archive_on_milestone_close=true` 时自动归档（等价 `--archive`，无需显式加），`--dry-run` 文案会写「（config.archive_on_milestone_close=true）」 |
 | `next` 提示「本步骤缺少 …」 | 当前步骤的门禁产物没落盘（如 `plan` 缺 RESEARCH / PLAN / VALIDATION，`verify` 缺 VERIFICATION） | 按提示补产物，不要跳过门禁；确实要豁免则改配置并在产物里写明理由（info `research: "off"` / `plan_check: false` 的例外） |
 | `coverage` exit 1 | 需求状态 = 完成但没被 `*-VERIFICATION.md` / `*-UAT.md` 引用 | 补验证引用（重验或把该需求写进 UAT / VERIFICATION 的核查项） |
 | 验收失败 | VERIFICATION 或 UAT 出现 `fail` / 用户「不通过」 | 写清原因 → 回 `plan` 建修复任务（或 `execute` 直接修）→ 重验 → 直到所有核查项 pass 且 UAT 无 fail；失败记录保留在 UAT 备注，不删改历史 |
@@ -68,9 +70,9 @@
 2. 把对应命令的检查项当清单用：
    - `init-check` → 根四件套 + ROADMAP / REQUIREMENTS 表列与状态值 + `config.json`（若存在，按 `references/config.md` 核对类型 / 枚举 / 范围）
    - `state-check` → STATE 字段、步骤合法性（含 `milestone`）、阶段目录存在
-   - `verify-collect` → VERIFICATION 表头五列（`核查项 / 类型 / 方式 / 结果 / 证据`），筛 `方式=human` 或 `结果!=pass`
-   - `audit` / `coverage` → 完成阶段产物齐全、UAT / VERIFICATION 无 fail、完成的需求被验证引用
-   - `milestone-close` → 所有阶段 = 完成、所有需求 ∈ {完成, 取消}；手工追加 `MILESTONES.md` 一节并自行移动 `phases/*` → `archive/milestone-<日期>/`
+   - `verify-collect` → VERIFICATION 表头五列（`核查项 / 类型 / 方式 / 结果 / 证据`），按 `config.uat_mode` 筛：默认 `coverage-aware` 筛 `方式=human` 或 `结果!=pass`，`all` 列全部项
+   - `audit` / `coverage` → 完成阶段产物齐全（缺 `XX-UAT.md` 是问题；缺 `XX-VERIFICATION.md` 只 warning）、UAT / VERIFICATION 无 fail、完成的需求被验证引用；阶段目录在 `phases/` 与 `archive/` 里都能找到
+   - `milestone-close` → 所有阶段 = 完成、所有需求 ∈ {完成, 取消}；`config.archive_on_milestone_close=true` 或显式 `--archive` 时，手工追加 `MILESTONES.md` 一节（`## <YYYY-MM-DD> 里程碑关闭` / `- 阶段：…` / `- 需求：共 N 条（完成 N / 取消 N）`）并自行移动 `phases/*` → `archive/milestone-<日期>/`
 3. 核对结论写进 STATE 的「关键决策 / 未决问题」，并在 SUMMARY 里注明「脚本不可用，人工核对」。
 4. 有 Node 后补跑一次 `state-check` / `next` 对齐即可，不需要重做产物。
 
@@ -86,7 +88,7 @@ node scripts/install.mjs --profile all --cleanup-legacy
 | 方向 | 需要做什么 | 注意 |
 |---|---|---|
 | min → standard | 装 `gsd-standard`；可选补 `XX-VERIFICATION.md`（验收前），可选补 `XX-RESEARCH.md` | 不改已有 CONTEXT / PLAN / SUMMARY / UAT；`state-check` / `next` 可直接读同一个 `.planning/`（STATE 已是合法枚举） |
-| min → full | 装 `gsd-full`；可选补 `.planning/config.json`；plan 前补 `XX-RESEARCH.md`；plan 时补 `XX-VALIDATION.md`（`plan_check: true` 时）；验收补 `XX-VERIFICATION.md`；里程碑收尾补 `MILESTONES.md` | 步骤枚举多出 `milestone`；缺的产物按 `next` 提示逐步补，不要求回头重做已完成阶段 |
+| min → full | 装 `gsd-full`；可选补 `.planning/config.json`；plan 前补 `XX-RESEARCH.md`；plan 时补 `XX-VALIDATION.md`（`plan_check: true` 时）；验收补 `XX-VERIFICATION.md`（可后补）；里程碑收尾补 `MILESTONES.md` | 步骤枚举多出 `milestone`；已完成阶段缺 `XX-VERIFICATION.md` 只 warning（由 `XX-UAT.md` 兜底），不阻断 `audit`；缺的产物按 `next` 提示逐步补，不要求回头重做已完成阶段 |
 | standard → full | 装 `gsd-full`；可选补 `config.json`；plan 时补 `XX-VALIDATION.md`（若开 `plan_check`）；里程碑收尾（`milestone-close` + `MILESTONES.md`，可选归档） | standard 的阶段产物 full 全部认得；已有 `XX-RESEARCH.md` / `XX-VERIFICATION.md` 直接沿用；UAT 表已满足 1 问 = 1 条即可 |
 | full → standard | 切到 `gsd-standard` 即可 | standard 只读它认得的文件，多余的 `config.json` / `VALIDATION` / `UI-SPEC` / `MILESTONES.md` / `archive/` 被忽略，不影响运行 |
 | full → min | 切到 `gsd-min` 即可 | min 不读多余文件，只依赖根四件套 + `XX-CONTEXT/PLAN/SUMMARY/UAT.md`；**唯一冲突是 STATE 步骤为 `milestone` 时**，min 不认这个枚举 → 先改成 `ship` 或 `done` |

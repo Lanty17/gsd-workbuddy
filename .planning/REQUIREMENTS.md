@@ -18,3 +18,11 @@
 | DOC-02 | 更新 README、USAGE、COMPONENTS、CHANGELOG 与三档选择指引 | 中 | 完成 |
 | VERIFY-02 | 三档加载验证、full 流程演练与验收记录 | 高 | 完成 |
 | RELEASE-01 | 统一版本号 1.0.0 并提交推送 GitHub | 中 | 完成（tag v1.0.0 + Release） |
+| AUDIT-01 | 归档后一致性校验修复：`audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 同时扫描 `.planning/phases/` 与 `.planning/archive/` | 高 | 完成 |
+| AUDIT-02 | `verify-collect` 读取 `config.uat_mode`：`all` 时列出全部核查项 | 高 | 完成 |
+| AUDIT-03 | `milestone-close` 读取 `config.archive_on_milestone_close`：`true` 时等价 `--archive` | 中 | 完成 |
+| AUDIT-04 | min→full 兼容：已完成阶段缺 `XX-VERIFICATION.md` 降为 warning（`XX-UAT.md` 仍必须） | 中 | 完成 |
+| DOC-03 | 修复文档漂移：`config.md` §3 示例与 JSON 字段、`components.md` 条数与索引、`MILESTONES` 模板、`next` 在 `milestone` 步骤的缺项、`USAGE` / `COMPONENTS` / `CHANGELOG` | 中 | 完成 |
+| TEST-02 | 冒烟测试补充 4 个修复的回归断言（归档后校验、`uat_mode=all`、config 自动归档、min→full 降级告警）并通过 | 高 | 完成 |
+| ENV-01 | 清理本机旧轻量 skill（备份到 `.workbuddy/backup/`，不入库） | 低 | 完成 |
+| RELEASE-02 | 三档版本统一 1.0.1 + CHANGELOG + 安装同步 + 提交推送与 tag | 中 | 完成（tag v1.0.1 + Release） |

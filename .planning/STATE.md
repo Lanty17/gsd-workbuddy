@@ -1,6 +1,6 @@
 # 状态
 
-- 当前阶段：06
+- 当前阶段：07
 - 当前步骤：done
 - 更新时间：2027-01-01
 
@@ -24,10 +24,12 @@
 - [x] Phase 05 execute 完成（三档实现）：`skill/gsd-min/`（219 行单文件）、`skill/gsd-standard/`（由 `skill/gsd/` 迁移，17 文件，1.0.0）、`skill/gsd-full/`（23 文件，9 命令脚本）、`scripts/install.mjs`、`tests/smoke.mjs`（7 组 139 项全过）；已安装三档到 `~/.workbuddy/skills/`，旧 `gsd` 安装经 `--cleanup-legacy` 删除，旧轻量 skill 未动
 
 - [x] Phase 06 完成（文档与发布，`06-UAT.md` 4 条 / 2 轮）：README 151 行 / USAGE 420 行 / COMPONENTS 40 行（16 类组件矩阵）/ CHANGELOG 19 行 / sample README；三档加载登记通过（`skill_management` 列出三档、旧 `gsd` 消失），按名加载待新会话确认（会话快照）；full 9 命令演练 exit 0；`tests/smoke.mjs` 7 组 139 项全过；发布 v1.0.0（commit + push main + tag v1.0.0 + GitHub Release）
+- [x] 里程碑 3 启动（2027-01-01）：Phase 07 discuss 完成——用户确认「归档后校验同时扫 phases + archive」「缺 VERIFICATION 降为 warning」「三档版本统一 1.0.1」；本机旧轻量 skill 已删除（备份 `.workbuddy/backup/`，不入库），`skill_management` 仅余三档 + 既有 2 个 skill
+- [x] Phase 07 完成（审计修复，`07-UAT.md` 5 条 / 3 轮）：4 缺陷修复（归档同扫 / `uat_mode` / `archive_on_milestone_close` / min→full VERIFICATION warning）+ 文档模板漂移 7 项 + 回归断言（`tests/smoke.mjs` 7 组 158 项全过）+ 三档 1.0.1 安装同步；Verifier 首轮 7 缺口全修；`audit --root .` exit 0；`MILESTONES.md` 已关闭；发布 v1.0.1（commit + push main + tag v1.0.1 + GitHub Release）
 
 ## 下一步
-- 新会话验证：`skill_management` 应列出 `gsd-min` / `gsd-standard` / `gsd-full`；分别说「用 gsd-min 开个项目」「用 gsd-standard 继续」（sample 上读阶段 02 discuss）「用 gsd-full 看看状态」；如有问题回 Phase 05 / 06 修
-- 里程碑 2（v1.0.0）已完成；下一步可按需：开新里程碑（如插件打包 / tag 规则 / 更多档位）或结束项目
+- 里程碑 3（v1.0.1）已完成；ROADMAP 7 个阶段全部完成、REQUIREMENTS 24 条全部完成/取消闭环
+- 可另开新里程碑（如：GSD Core 66 命令映射到 full / 插件打包 / 更多档位），或结束项目并归档 `.planning/`（`milestone-close --archive`，注意会移动 `phases/`）
 
 ## 关键决策
 - 参考基准：`open-gsd/gsd-core` 的 main 分支（原 glittercowboy/get-shit-done 已迁移）
@@ -37,7 +39,8 @@
 - 版本统一 `1.0.0`；旧安装 `~/.workbuddy/skills/gsd/` 由 `gsd-standard` 取代并写迁移说明
 - 脚本职责：零依赖 Node；standard 三命令（`init-check` / `state-check` / `next`），full 扩展（`config-check` / `coverage` / `verify-collect` / `audit` / `health` / `milestone-close` 等，最终以 04-TIERS-SPEC.md 为准）
 - Ship：只给操作指引（git 提交 / PR），不自动执行
+- 里程碑 3 决策（2027-01-01 用户确认）：归档后校验同时扫 `phases/` + `archive/`；完成阶段缺 `XX-VERIFICATION.md` 降为 warning（UAT 仍必需）；`uat_mode` / `archive_on_milestone_close` 在脚本层生效；三档版本统一 1.0.1；本机旧轻量 skill 删除（备份不入库）
 - 样例验证：`examples/sample/` 演练模式
 
 ## 未决问题
-- 三档 `Skill` 按名加载在本会话受「启动快照」机制限制（主会话与子代理均报 `Can not find skill`）；`skill_management` 已列出三档、安装与 frontmatter 已校验 → 新会话确认即可（用户已接受留待新会话，2027-01-01）
+- 无（三档按名加载已在本会话用 `gsd-full` 验证成功；`gsd-min` / `gsd-standard` frontmatter 同构，且 `skill_management` 列出三档）

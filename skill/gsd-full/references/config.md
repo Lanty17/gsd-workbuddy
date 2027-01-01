@@ -21,7 +21,7 @@
 | `wave_parallel` | boolean | `true` | `true` / `false` | execute 是否按依赖分层成 wave，同波 ≥2 个任务同消息并行派多个 Executor；`false` = 单线顺序执行 |
 | `uat_mode` | string | `"coverage-aware"` | `"coverage-aware"` / `"all"` | UAT 问多少条：`"coverage-aware"` = 只把 `方式=human` 或 `结果!=pass` 的核查项交用户（`verify-collect` 输出）；`"all"` = 全部核查项都逐条问 |
 | `commit` | string | `"suggest"` | `"suggest"` / `"never"` | `"suggest"` = 在 SUMMARY 给出 commit message 建议（只建议，不执行）；`"never"` = 连建议也不写；两种取值下都不擅自 `git commit` / `git push` |
-| `archive_on_milestone_close` | boolean | `false` | `true` / `false` | `milestone-close` 默认是否带 `--archive`（把 `phases/*` 移到 `archive/milestone-<YYYY-MM-DD>/`）；`false` 时需显式传 `--archive` 或用户要求 |
+| `archive_on_milestone_close` | boolean | `false` | `true` / `false` | `true` = `milestone-close` 自动归档（等价 `--archive`，把 `phases/*` 移到 `archive/milestone-<YYYY-MM-DD>/`）；`false` 时需显式传 `--archive` 或用户要求 |
 | `ui_phase` | boolean | `false` | `true` / `false` | `true` = discuss 必须产出 `XX-UI-SPEC.md`；`false` = 仅当 CONTEXT 判定本阶段含界面 / 交互工作时才要求 |
 
 说明：
@@ -40,7 +40,8 @@
 | 范围错（`plan_check_rounds` 为负数或 `> 5`、非整数） | problem | exit `1` |
 | JSON 解析失败 / 顶层不是对象 | problem | exit `1` |
 
-- problem 存在 → exit `1`，此时不要把配置当默认值悄悄跑过去：先改 JSON 或删文件。
+- problem 存在 → `config-check` / `init-check` exit `1`，此时不要把配置当默认值悄悄跑过去：先改 JSON 或删文件。
+- 例外：`verify-collect` / `milestone-close` 遇到 config problem 时按默认值运行，并在「提醒」里写 `config.json 有校验问题，已按默认值处理（先运行 config-check）`，不因此 exit 1。
 - 多个 problem 一次全列出，不「修一个报一个」。
 - 未知键只进 warnings，不进 problems；但**不要靠删文件来表达「未知」**——未知键留着没关系。
 - 校验通过后，后续步骤用「默认值 ⊕ 文件覆盖」合成最终生效值，并在需要时写入 SUMMARY / VALIDATION 的说明段（如 research off、plan_check false 的例外理由）。
@@ -52,27 +53,49 @@ node scripts/gsd.mjs config-check [--root <项目根>] [--json]
 ```
 
 - `--root`：项目根（含 `.planning/`），省略 = 当前工作目录。
-- `--json`：结构化输出（字段含 `command` / `config` / `effective` / `warnings` / `problems`），便于外部脚本消费。
+- `--json`：结构化输出，顶层字段固定为 `command` / `root` / `planningDir` / `ok` / `fatal` / `problems` / `warnings` / `info` / `exitCode`；其中 `info` 含 `exists` / `path` / `config`（`config` 即「默认值 ⊕ 文件覆盖」后的生效配置）。
 - 退出码：`0` 通过（含「文件缺失 = 默认值」与「仅有未知键 warning」）/ `1` 校验发现问题 / `2` 用法或环境错误（未知参数、找不到 `.planning/`）。
 
 示例（文件缺失）：
 
 ```
 $ node scripts/gsd.mjs config-check --root .
-[gsd config-check] .planning/config.json 不存在 → 使用默认值（9 键默认见 references/config.md）
-[gsd config-check] 生效配置：research=auto plan_check=true plan_check_rounds=2 subagents=true wave_parallel=true uat_mode=coverage-aware commit=suggest archive_on_milestone_close=false ui_phase=false
-[gsd config-check] 0 个问题，0 个提醒
+[gsd config-check] 项目根：<项目根>
+config.json：不存在（使用默认值）
+结论：通过
+生效配置：
+  research = "auto"
+  plan_check = true
+  plan_check_rounds = 2
+  subagents = true
+  wave_parallel = true
+  uat_mode = "coverage-aware"
+  commit = "suggest"
+  archive_on_milestone_close = false
+  ui_phase = false
 ```
 
 exit `0`。
 
-示例（未知键 + 合法值）：
+示例（未知键 + 合法值，假设文件里写了 `research: "off"` 与 `telemetry`）：
 
 ```
 $ node scripts/gsd.mjs config-check
-[gsd config-check] 提醒（不影响运行）：
-  - 未知键 "telemetry"（已忽略，向前兼容）
-[gsd config-check] 0 个问题，1 个提醒
+[gsd config-check] 项目根：<项目根>
+config.json：<项目根>/.planning/config.json
+结论：通过
+提醒：
+- config.json 未知键：telemetry（已忽略）
+生效配置：
+  research = "off"
+  plan_check = true
+  plan_check_rounds = 2
+  subagents = true
+  wave_parallel = true
+  uat_mode = "coverage-aware"
+  commit = "suggest"
+  archive_on_milestone_close = false
+  ui_phase = false
 ```
 
 exit `0`。
@@ -81,13 +104,25 @@ exit `0`。
 
 ```
 $ node scripts/gsd.mjs config-check
-[gsd config-check] 发现 2 个问题：
-  - plan_check_rounds: 期望 0–5 的整数，实际 9
-  - uat_mode: 允许值 "coverage-aware" / "all"，实际 "always"
-[gsd config-check] 修改 .planning/config.json 后重跑；或删除该文件回到默认值
+[gsd config-check] 项目根：<项目根>
+config.json：<项目根>/.planning/config.json
+结论：未通过
+问题：
+- config.json 键 plan_check_rounds 应在 0–5 之间，实际是 9
+- config.json 键 uat_mode 只能取 "coverage-aware" / "all"，实际是 "always"
+生效配置：
+  research = "auto"
+  plan_check = true
+  plan_check_rounds = 2
+  subagents = true
+  wave_parallel = true
+  uat_mode = "coverage-aware"
+  commit = "suggest"
+  archive_on_milestone_close = false
+  ui_phase = false
 ```
 
-exit `1`。
+exit `1`。输出里「生效配置」始终是合并后的值：非法键不生效、按默认值显示（如上面的 `plan_check_rounds = 2`、`uat_mode = "coverage-aware"`）；但 `结论：未通过` 表明必须先改 JSON 或删文件，不要把「生效配置」当放行依据。
 
 ## 4. 与 `init-check` 的关系
 

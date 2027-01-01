@@ -174,7 +174,7 @@ group('组 2 frontmatter：必填键 / 版本 / 档位区分', () => {
   for (const tier of ['min', 'standard', 'full']) {
     const { fm } = readSkillFrontmatter(tier);
     eq(`gsd-${tier} name`, fm.name, `gsd-${tier}`);
-    eq(`gsd-${tier} version`, fm.version, '1.0.0');
+    eq(`gsd-${tier} version`, fm.version, '1.0.1');
     eq(`gsd-${tier} display_name`, fm.display_name, DISPLAY[tier]);
     for (const k of REQUIRED_KEYS) check(`gsd-${tier} 有 ${k}`, typeof fm[k] === 'string' && fm[k].length > 0);
     check(`gsd-${tier} description_zh 提普通问答不调用`, fm.description_zh.includes('普通问答'));
@@ -246,7 +246,10 @@ group('组 5 gsd-full 脚本：9 命令 / fixtures / 边界', () => {
   const empty = mkTemp('gsd-empty-');
   eq('full state-check @空目录', runNode(S, ['state-check', '--root', empty]).code, 2);
   eq('full 未知命令', runNode(S, ['foo']).code, 2);
-  eq('full verify-collect @仓库根（本阶段无 05-VERIFICATION → 1）', runNode(S, ['verify-collect', '--root', ROOT]).code, 1);
+  const vcMissing = mkTemp('gsd-vc-missing-');
+  write(join(vcMissing, '.planning', 'STATE.md'), stateMd('verify'));
+  write(join(vcMissing, '.planning', 'phases', '01-demo', '01-CONTEXT.md'), CONTEXT_MD);
+  eq('full verify-collect 缺 VERIFICATION → 1（fixture）', runNode(S, ['verify-collect', '--root', vcMissing]).code, 1);
 
   // complete fixture
   const good = fixtureComplete();
@@ -282,6 +285,47 @@ group('组 5 gsd-full 脚本：9 命令 / fixtures / 边界', () => {
     archiveOk = false;
   }
   check('complete: archive/milestone-<日期>/01-demo/01-UAT.md 存在', archiveOk);
+
+  // 回归：归档后各命令仍同时扫描 phases/ + archive/（AUDIT-01）
+  for (const cmd of ['audit', 'coverage', 'state-check', 'health', 'verify-collect', 'next']) {
+    eq(`归档后 ${cmd} = 0`, runNode(S, [cmd, '--root', good]).code, 0);
+  }
+  const nxArch = runNode(S, ['next', '--root', good]);
+  check('归档后 next 识别阶段目录为已归档', nxArch.stdout.includes('01-demo') && nxArch.stdout.includes('已归档'));
+  const vcArch = runNode(S, ['verify-collect', '--root', good]);
+  check('归档后 verify-collect 仍能读到 VERIFICATION', vcArch.stdout.includes('人工体验确认'));
+
+  // 回归：verify-collect 读取 config.uat_mode（AUDIT-02）
+  const uatAll = fixtureComplete();
+  write(join(uatAll, '.planning', 'config.json'), '{"uat_mode":"all"}');
+  const vcAll = runNode(S, ['verify-collect', '--root', uatAll]);
+  eq('uat_mode=all: verify-collect = 0', vcAll.code, 0);
+  check('uat_mode=all: 列出全部 2 条核查项', vcAll.stdout.includes('待用户确认 2 条'));
+  check('uat_mode=all: 含 auto+pass 项', vcAll.stdout.includes('DEMO-01 实现') && vcAll.stdout.includes('人工体验确认'));
+
+  // 回归：milestone-close 读取 config.archive_on_milestone_close（AUDIT-03）
+  const autoArch = fixtureComplete();
+  write(join(autoArch, '.planning', 'config.json'), '{"archive_on_milestone_close":true}');
+  const ma = runNode(S, ['milestone-close', '--root', autoArch]);
+  eq('archive_on_milestone_close: milestone-close = 0', ma.code, 0);
+  check('archive_on_milestone_close: 自动归档 phases/01-demo', !existsSync(join(autoArch, '.planning', 'phases', '01-demo')) && existsSync(join(autoArch, '.planning', 'archive')));
+  eq('archive_on_milestone_close: 归档后 audit = 0', runNode(S, ['audit', '--root', autoArch]).code, 0);
+
+  // 回归：min 形态（无 VERIFICATION）切 full 不阻断（AUDIT-04）
+  const minStyle = fixtureComplete();
+  rmSync(join(minStyle, '.planning', 'phases', '01-demo', '01-VERIFICATION.md'), { force: true });
+  write(join(minStyle, '.planning', 'phases', '01-demo', '01-UAT.md'), UAT_MD.replace('| 功能可用 | pass | 无 |', '| 功能可用（DEMO-01） | pass | 无 |'));
+  const audMin = runNode(S, ['audit', '--root', minStyle]);
+  eq('min 形态: audit = 0（VERIFICATION 缺只 warning）', audMin.code, 0);
+  check('min 形态: audit 输出提醒含 VERIFICATION', audMin.stdout.includes('提醒') && audMin.stdout.includes('VERIFICATION'));
+  eq('min 形态: coverage = 0', runNode(S, ['coverage', '--root', minStyle]).code, 0);
+
+  // 回归：next 在 milestone 步骤不把 MILESTONES.md 列为缺项
+  const msStep = fixtureComplete();
+  write(join(msStep, '.planning', 'STATE.md'), stateMd('milestone'));
+  const nxMs = runNode(S, ['next', '--root', msStep]);
+  eq('next @ milestone = 0', nxMs.code, 0);
+  check('next @ milestone 不列 MILESTONES.md 为缺项', !/本步骤缺少[^\n]*MILESTONES\.md/.test(nxMs.stdout));
 
   // gap fixture
   const gap = fixtureGap();

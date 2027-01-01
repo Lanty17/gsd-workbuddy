@@ -12,7 +12,7 @@
   STATE.md              导航层：当前阶段与步骤、已完成、下一步、关键决策、未决问题
   config.json           （可选）full 配置，缺失 = 全部默认值；9 键见下与 config.md
   MILESTONES.md         （里程碑关闭时生成）里程碑记录，由 milestone-close 追加
-  archive/              （可选）归档目录，milestone-close --archive 时生成
+  archive/              （可选）归档目录，milestone-close --archive 或 config.archive_on_milestone_close=true 时生成
     milestone-<YYYY-MM-DD>/
       XX-<slug>/        已归档的阶段目录（原 phases/XX-<slug>/ 整目录移入）
   phases/
@@ -32,7 +32,7 @@
 - 根四件套 `PROJECT.md` / `REQUIREMENTS.md` / `ROADMAP.md` / `STATE.md` 三档一致，始终存在（初始化后）。
 - `config.json` 是可选的：**文件缺失 = 9 个键全取默认值**，不是错误；`config-check` 对缺失文件 exit 0 并给 info。
 - `MILESTONES.md` 在首次 `milestone-close` 成功时生成（若已存在则追加一节，同日同阶段不重复）。
-- `archive/` 只在 `milestone-close --archive`（或用户要求归档）时出现；归档后 `.planning/phases/` 下的阶段目录被移入 `.planning/archive/milestone-<YYYY-MM-DD>/`。
+- `archive/` 只在 `milestone-close --archive` 或 `config.archive_on_milestone_close=true`（等价 `--archive`，无需显式加参数；用户要求归档时也可显式传）时生成；归档后 `.planning/phases/` 下的阶段目录被移入 `.planning/archive/milestone-<YYYY-MM-DD>/`。归档后脚本仍同时扫描 `phases/` 与 `archive/`（`phases/` 优先、归档兜底），校验不受影响。
 
 ## 命名约定
 
@@ -67,7 +67,7 @@
 ```
 
 - 每阶段另写「交付物」「验收标准」（可验证、可观察）。
-- 阶段状态=完成时，`audit` 会检查该阶段具备 CONTEXT、≥1 PLAN、≥1 SUMMARY、VERIFICATION、UAT，且 UAT 无 fail、VERIFICATION 无 fail（gap 记 warning）。
+- 阶段状态=完成时，`audit` 会检查该阶段具备 CONTEXT、≥1 PLAN、≥1 SUMMARY、UAT，且 UAT 无 fail；`XX-UAT.md` 必须存在，`XX-VERIFICATION.md` 缺失只记 warning（gsd-min 产物或未写；由 `XX-UAT.md` 兜底）；若存在 VERIFICATION 则检查其无 fail（gap 记 warning）。阶段目录在 `phases/` 或 `archive/` 下都能被扫到。
 
 ### STATE.md（必填）
 
@@ -139,7 +139,7 @@
 
 ### MILESTONES.md
 
-`# 里程碑记录` + 每节：日期、阶段清单、需求统计；由 `milestone-close` 追加（同日同阶段不重复）。
+`# 里程碑记录` + 每节：`## <YYYY-MM-DD> 里程碑关闭`、`- 阶段：01 <阶段名>、02 <阶段名>`、`- 需求：共 <N> 条（完成 <N> / 取消 <N>）`；由 `milestone-close` 追加（同日同阶段不重复）。
 
 ## config.json 键表摘要
 
@@ -152,9 +152,9 @@
 | `plan_check_rounds` | integer | `2` | 0–5 | PlanChecker 最多复核轮数（0 = 仅 1 次） |
 | `subagents` | boolean | `true` | true / false | 是否默认派子代理（false = 主会话做，SUMMARY 记例外） |
 | `wave_parallel` | boolean | `true` | true / false | execute 是否按 wave 并行派 Executor |
-| `uat_mode` | string | `"coverage-aware"` | `"coverage-aware"` / `"all"` | UAT 只问 human 项，还是全部问 |
+| `uat_mode` | string | `"coverage-aware"` | `"coverage-aware"` / `"all"` | `verify-collect` 筛选口径：`coverage-aware` 只列 `方式=human` 或 `结果!=pass` 项，`all` 列全部核查项 |
 | `commit` | string | `"suggest"` | `"suggest"` / `"never"` | SUMMARY 是否给 commit message 建议 |
-| `archive_on_milestone_close` | boolean | `false` | true / false | `milestone-close` 默认是否 `--archive` |
+| `archive_on_milestone_close` | boolean | `false` | true / false | `true` = `milestone-close` 自动归档（等价 `--archive`，无需显式加参数） |
 | `ui_phase` | boolean | `false` | true / false | 为 true 时 discuss 必须产出 `XX-UI-SPEC.md` |
 
 规则摘要：文件缺失 = 全部默认；未知键 → warning（向前兼容）；类型 / 枚举 / 范围错 → problem（exit 1）。
@@ -166,18 +166,18 @@
 | 命令 | 作用 | 退出码 |
 |---|---|---|
 | `init-check` | 校验根四件套与 ROADMAP / REQUIREMENTS；`config.json` 存在时同时校验（问题计入 problems） | 0 / 1 / 2 |
-| `state-check` | 校验 STATE 必填字段、步骤枚举（含 `milestone`）、阶段目录 | 0 / 1 / 2 |
-| `next` | 输出当前步骤、缺失产物与下一步建议（plan 提 RESEARCH / PlanChecker / VALIDATION；verify 提 `verify-collect` 与覆盖感知；`milestone` 提 `milestone-close`；`done` 提 `health` / 新里程碑） | 0 / 1 / 2 |
+| `state-check` | 校验 STATE 必填字段、步骤枚举（含 `milestone`）、阶段目录（同时扫 `phases/` 与 `archive/`，归档目录标「（已归档）」） | 0 / 1 / 2 |
+| `next` | 输出当前步骤、缺失产物与下一步建议（plan 提 RESEARCH / PlanChecker / VALIDATION；verify 提 `verify-collect` 与覆盖感知；`milestone` 提 `milestone-close` 且不把 `MILESTONES.md` 列为缺少，`archive_on_milestone_close=true` 时提示将自动归档、否则提示「需要归档时加 --archive」；`done` 提 `health` / 新里程碑）；阶段目录同时扫 `archive/`，归档标「（已归档）」 | 0 / 1 / 2 |
 | `config-check` | 校验 `.planning/config.json`；缺失 → exit 0（info「使用默认值」）；未知键 warning；非法问题 exit 1 | 0 / 1 / 2 |
-| `coverage` | 需求闭环追踪：REQUIREMENTS 每行是否在 `*-PLAN.md` 被引用（计划）、在 `*-VERIFICATION.md` 或 `*-UAT.md` 被引用（验证）；状态=完成但未验证 → 问题；待做/进行中未进 PLAN → warning | 0 / 1 / 2 |
-| `verify-collect` | 读当前阶段目录的 `XX-VERIFICATION.md`（表头需含 核查项 / 类型 / 方式 / 结果 / 证据），筛出 `方式=human` 或 `结果!=pass` 的项，输出待用户确认编号清单（含 1 问 = 1 条提醒）；文件缺失 / 表头不符 → exit 1 | 0 / 1 / 2 |
-| `audit` | 一致性审计（只读）：根文件 / STATE；ROADMAP 状态=完成的阶段具备 CONTEXT、≥1 PLAN、≥1 SUMMARY、VERIFICATION、UAT 且无 fail（gap → warning）；需求闭环（同 `coverage`）；阶段目录无 ROADMAP 行 → warning | 0 / 1 / 2 |
-| `health` | 只读概览：当前阶段 / 步骤、各阶段产物完成矩阵、需求统计、config 摘要、`MILESTONES.md` 记录数 | 0 / 2（缺 `.planning` 或 STATE 无法解析） |
-| `milestone-close` | 里程碑收尾：校验所有阶段=完成、所有需求 ∈ {完成, 取消}，否则 exit 1 且不写盘；向 `MILESTONES.md` 追加一节；`--archive` 移动 `phases/*` 到 `archive/milestone-<YYYY-MM-DD>/`；`--dry-run` 只报告 | 0 / 1 / 2 |
+| `coverage` | 需求闭环追踪：REQUIREMENTS 每行是否在 `*-PLAN.md` 被引用（计划）、在 `*-VERIFICATION.md` 或 `*-UAT.md` 被引用（验证）；状态=完成但未验证 → 问题；待做/进行中未进 PLAN → warning；同时扫 `phases/` 与 `archive/` | 0 / 1 / 2 |
+| `verify-collect` | 读当前阶段目录（`phases/` 或 `archive/`）的 `XX-VERIFICATION.md`（表头需含 核查项 / 类型 / 方式 / 结果 / 证据），按 `config.uat_mode` 筛：默认 `coverage-aware` 只列 `方式=human` 或 `结果!=pass` 的项，`all` 列全部核查项，输出待用户确认编号清单（含 1 问 = 1 条提醒）；文件缺失 / 表头不符 → exit 1；非法 config 按默认值并在「提醒」里写「config.json 有校验问题，已按默认值处理（先运行 config-check）」 | 0 / 1 / 2 |
+| `audit` | 一致性审计（只读）：根文件 / STATE；ROADMAP 状态=完成的阶段具备 CONTEXT、≥1 PLAN、≥1 SUMMARY、UAT 且 UAT 无 fail；`XX-VERIFICATION.md` 缺失只记 warning（gsd-min 产物或未写；由 `XX-UAT.md` 兜底），存在则检查无 fail（gap → warning）；需求闭环（同 `coverage`）；阶段目录无 ROADMAP 行 → warning；同时扫 `phases/` 与 `archive/` | 0 / 1 / 2 |
+| `health` | 只读概览：当前阶段 / 步骤、各阶段产物完成矩阵（归档阶段标「（归档）」）、需求统计、config 摘要、`MILESTONES.md` 记录数；同时扫 `archive/` | 0 / 2（缺 `.planning` 或 STATE 无法解析） |
+| `milestone-close` | 里程碑收尾：校验所有阶段=完成、所有需求 ∈ {完成, 取消}，否则 exit 1 且不写盘；向 `MILESTONES.md` 追加一节（`## <YYYY-MM-DD> 里程碑关闭` / `- 阶段：…` / `- 需求：共 N 条（完成 N / 取消 N）`）；`config.archive_on_milestone_close=true` 时自动归档（等价 `--archive`，无需显式加参数），`--archive` 移动 `phases/*` 到 `archive/milestone-<YYYY-MM-DD>/`；`--dry-run` 只报告（config 触发时会写「（config.archive_on_milestone_close=true）」）；非法 config 按默认值并在「提醒」里说明 | 0 / 1 / 2 |
 
 通用约定：
 
-- 参数：`--root <dir>`（默认 cwd）、`--json`（机器可读 JSON，含 `exitCode` 字段）、`--help`（exit 0）；`milestone-close` 额外支持 `--archive`、`--dry-run`。未知命令 → exit 2。
+- 参数：`--root <dir>`（默认 cwd）、`--json`（机器可读 JSON，含 `exitCode` 字段）、`--help`（exit 0）；`milestone-close` 额外支持 `--archive`、`--dry-run`。读 config 的命令：`verify-collect` 读 `config.uat_mode`（`all` 列全部核查项；`--json` 的 `info.uatMode` 给出当前 `uat_mode`）、`milestone-close` 读 `config.archive_on_milestone_close`（`true` 等价 `--archive`）；config 非法时按默认值处理并在提醒里注明。未知命令 → exit 2。
 - 退出码：`0` 通过 / 可用；`1` 校验发现问题（输出 problems 列表）；`2` 用法或环境错误（参数错、目录不存在、脚本异常）。
 - 输出前缀 `[gsd <command>]`；`--json` 输出可直接被测试断言。
 - 脚本不可用时（无 Node）按本文件字段清单人工核对，流程不因此卡住。

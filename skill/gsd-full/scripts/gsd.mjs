@@ -47,10 +47,10 @@ const HELP = `gsd (full) — GSD full-tier validation helper
   next             输出当前阶段 / 步骤 / 已有产物与建议下一步（全量档文案）
   config-check     校验 .planning/config.json（缺失 = 默认值；未知键 warning；类型/枚举/范围错 problem）
   coverage         需求闭环追踪：需求是否被 PLAN（计划）与 VERIFICATION / UAT（验证）引用
-  verify-collect   从当前阶段 VERIFICATION.md 收集待用户确认的验收项（方式=human 或 结果!=pass）
-  audit            一致性审计：完成阶段产物齐全、UAT/VERIFICATION 无 fail、需求闭环、阶段目录与 ROADMAP 对齐
+  verify-collect   从当前阶段 VERIFICATION.md 收集待用户确认的验收项（config.uat_mode=all 时列出全部；默认 方式=human 或 结果!=pass）
+  audit            一致性审计：完成阶段产物齐全、UAT/VERIFICATION 无 fail、需求闭环、阶段目录与 ROADMAP 对齐（同时扫 phases/ 与 archive/）
   health           只读概览：当前状态、各阶段产物矩阵、需求统计、config 摘要、里程碑记录数
-  milestone-close  里程碑关闭：校验全部阶段完成、需求闭环，向 MILESTONES.md 追加记录；--archive 归档 phases/
+  milestone-close  里程碑关闭：校验全部阶段完成、需求闭环，向 MILESTONES.md 追加记录；config.archive_on_milestone_close=true 或 --archive 时归档 phases/
 
 选项:
   --root <dir>     项目根目录（默认当前目录）
@@ -156,40 +156,67 @@ function padPhase(p) {
   return /^\d+$/.test(s) ? s.padStart(2, '0') : null;
 }
 
-function findPhaseDirs(root, phase) {
-  const id = padPhase(phase);
-  if (!id) return [];
-  const dir = join(planningDir(root), 'phases');
-  if (!existsSync(dir)) return [];
-  let names = [];
+function phaseSearchBases(root) {
+  const pd = planningDir(root);
+  const bases = [];
+  const active = join(pd, 'phases');
+  if (isDir(active)) bases.push(active);
+  const arch = join(pd, 'archive');
+  if (isDir(arch)) {
+    let ms = [];
+    try {
+      ms = readdirSync(arch).sort();
+    } catch {
+      ms = [];
+    }
+    for (const m of ms) {
+      const mp = join(arch, m);
+      if (isDir(mp)) bases.push(mp);
+    }
+  }
+  return bases;
+}
+
+function listFilesIn(dirPath) {
   try {
-    names = readdirSync(dir);
+    return readdirSync(dirPath).filter((f) => isFile(join(dirPath, f))).sort();
   } catch {
     return [];
   }
-  return names.filter((n) => n.startsWith(id + '-') && isDir(join(dir, n))).sort();
 }
 
-function phaseFiles(root, phase) {
-  const dirs = findPhaseDirs(root, phase);
-  const out = { dir: dirs.length ? dirs[0] : null, files: [] };
-  if (!out.dir) return out;
-  const p = join(planningDir(root), 'phases', out.dir);
-  try {
-    out.files = readdirSync(p).filter((f) => isFile(join(p, f))).sort();
-  } catch {
-    out.files = [];
+function allPhaseDirs(root) {
+  const out = [];
+  const active = join(planningDir(root), 'phases');
+  for (const base of phaseSearchBases(root)) {
+    let names = [];
+    try {
+      names = readdirSync(base);
+    } catch {
+      continue;
+    }
+    for (const n of names.filter((d) => isDir(join(base, d))).sort()) {
+      out.push({ name: n, path: join(base, n), archived: base !== active });
+    }
   }
   return out;
 }
 
-function readPhaseDirFiles(root, dirName) {
-  const p = join(planningDir(root), 'phases', dirName);
-  try {
-    return readdirSync(p).filter((f) => isFile(join(p, f))).sort();
-  } catch {
-    return [];
-  }
+function findPhaseDirs(root, phase) {
+  const id = padPhase(phase);
+  if (!id) return [];
+  return allPhaseDirs(root).filter((e) => e.name.startsWith(id + '-'));
+}
+
+function phaseFiles(root, phase) {
+  const dirs = findPhaseDirs(root, phase);
+  const first = dirs.length ? dirs[0] : null;
+  return {
+    dir: first ? first.name : null,
+    path: first ? first.path : null,
+    archived: first ? first.archived : false,
+    files: first ? listFilesIn(first.path) : [],
+  };
 }
 
 function readRoadmap(root) {
@@ -334,27 +361,21 @@ function mentions(text, id) {
 }
 
 function collectPhaseTexts(root, fileRe) {
-  const base = join(planningDir(root), 'phases');
   const out = [];
-  if (!isDir(base)) return out;
-  let dirs = [];
-  try {
-    dirs = readdirSync(base).filter((d) => isDir(join(base, d))).sort();
-  } catch {
-    return out;
-  }
-  for (const d of dirs) {
-    const dp = join(base, d);
-    let files = [];
+  for (const base of phaseSearchBases(root)) {
+    let dirs = [];
     try {
-      files = readdirSync(dp).filter((f) => isFile(join(dp, f))).sort();
+      dirs = readdirSync(base).filter((d) => isDir(join(base, d))).sort();
     } catch {
-      files = [];
+      continue;
     }
-    for (const f of files) {
-      if (!fileRe.test(f)) continue;
-      const t = readText(join(dp, f));
-      if (t) out.push(t);
+    for (const d of dirs) {
+      const dp = join(base, d);
+      for (const f of listFilesIn(dp)) {
+        if (!fileRe.test(f)) continue;
+        const t = readText(join(dp, f));
+        if (t) out.push(t);
+      }
     }
   }
   return out;
@@ -479,7 +500,8 @@ function cmdStateCheck(root) {
       warnings.push(`当前阶段「${st.phase}」不是数字编号（建议 01、02 …）`);
     } else {
       const dirs = findPhaseDirs(root, st.phase);
-      info.phaseDir = dirs[0] || null;
+      info.phaseDir = dirs[0] ? dirs[0].name : null;
+      info.phaseDirArchived = dirs[0] ? !!dirs[0].archived : false;
       if (dirs.length === 0) {
         if (st.step === 'discuss') {
           warnings.push(`阶段 ${id} 目录尚未创建（.planning/phases/${id}-<slug>/），写 CONTEXT.md 时创建`);
@@ -487,7 +509,7 @@ function cmdStateCheck(root) {
           problems.push(`找不到阶段目录 .planning/phases/${id}-<slug>/`);
         }
       } else if (dirs.length > 1) {
-        warnings.push(`阶段 ${id} 匹配到多个目录：${dirs.join(', ')}`);
+        warnings.push(`阶段 ${id} 匹配到多个目录：${dirs.map((d) => d.name).join(', ')}`);
       }
       const roadmap = readRoadmap(root);
       const row = roadmap.phases.find((p) => p.id === id);
@@ -525,6 +547,7 @@ function cmdNext(root) {
     step: st.step,
     updated: st.updated,
     phaseDir: null,
+    phaseArchived: false,
     phaseFiles: [],
     roadmapStatus: null,
     missingForStep: [],
@@ -568,6 +591,7 @@ function cmdNext(root) {
   } else {
     const pf = phaseFiles(root, st.phase);
     info.phaseDir = pf.dir;
+    info.phaseArchived = pf.archived;
     info.phaseFiles = pf.files;
     const row = roadmap.phases.find((p) => p.id === id);
     info.roadmapStatus = row ? row.status : null;
@@ -593,8 +617,7 @@ function cmdNext(root) {
     } else if (step === 'ship') {
       suggestion = `阶段 ${id} 的 ship（可选）：按 references/loop.md「ship」检查 git status / diff 并给提交 / PR 操作指引（不自动执行）；完成后把 STATE 步骤置 milestone。`;
     } else if (step === 'milestone') {
-      if (!existsSync(join(pd, 'MILESTONES.md'))) missing.push('MILESTONES.md');
-      suggestion = `阶段 ${id} 的 milestone：可派 Auditor 做语义审计；运行 audit（须 exit 0）；运行 milestone-close 写 .planning/MILESTONES.md${eff.archive_on_milestone_close ? '（config.archive_on_milestone_close=true，可加 --archive）' : ''}；然后把 STATE 步骤置 done（或新里程碑 discuss）。`;
+      suggestion = `阶段 ${id} 的 milestone：可派 Auditor 做语义审计；运行 audit（须 exit 0）；运行 milestone-close 写 .planning/MILESTONES.md${eff.archive_on_milestone_close ? '（config.archive_on_milestone_close=true，将自动归档 phases/）' : '（需要归档时加 --archive）'}；然后把 STATE 步骤置 done（或新里程碑 discuss）。`;
     } else if (step === 'done') {
       suggestion = 'STATE 步骤为 done：全部阶段完成。可运行 health 看总览、给收尾 / Ship 总结，或开始新里程碑。';
     }
@@ -651,17 +674,21 @@ function cmdVerifyCollect(root) {
   }
   const id = st.phase ? padPhase(st.phase) : null;
   const cp = phaseFiles(root, st.phase);
-  const info = { phase: id, phaseDir: cp.dir, file: null, total: 0, collect: [] };
+  const cfg = readConfig(root);
+  const uatAll = cfg.effective.uat_mode === 'all';
+  const warnings = [];
+  if (cfg.problems.length) warnings.push('config.json 有校验问题，已按默认值处理（先运行 config-check）');
+  const info = { phase: id, phaseDir: cp.dir, phaseArchived: cp.archived, file: null, total: 0, uatMode: cfg.effective.uat_mode, collect: [] };
   const problems = [];
   if (!id || !cp.dir) {
-    return { command: 'verify-collect', ok: false, fatal: false, problems: [`当前阶段未找到阶段目录（phase=${st.phase ?? '—'}）`], warnings: [], info };
+    return { command: 'verify-collect', ok: false, fatal: false, problems: [`当前阶段未找到阶段目录（phase=${st.phase ?? '—'}）`], warnings, info };
   }
   const fname = `${id}-VERIFICATION.md`;
   if (!cp.files.includes(fname)) {
-    return { command: 'verify-collect', ok: false, fatal: false, problems: [`缺少 ${fname}（阶段 ${id} 的 verify 尚未执行或未写核查表）`], warnings: [], info };
+    return { command: 'verify-collect', ok: false, fatal: false, problems: [`缺少 ${fname}（阶段 ${id} 的 verify 尚未执行或未写核查表）`], warnings, info };
   }
   info.file = fname;
-  const md = readText(join(pd, 'phases', cp.dir, fname));
+  const md = readText(join(cp.path, fname));
   const required = ['核查项', '类型', '方式', '结果', '证据'];
   const tb = findTable(md, required);
   if (!tb.header) {
@@ -670,7 +697,7 @@ function cmdVerifyCollect(root) {
       ok: false,
       fatal: false,
       problems: [`${fname} 缺少必需表头（需同时包含列：${required.join(' / ')}）`],
-      warnings: [],
+      warnings,
       info,
     };
   }
@@ -681,7 +708,7 @@ function cmdVerifyCollect(root) {
     const mode = (r[tb.colIndex['方式']] ?? '').toLowerCase();
     const result = (r[tb.colIndex['结果']] ?? '').toLowerCase();
     const evidence = r[tb.colIndex['证据']] ?? '';
-    if (mode === 'human' || result !== 'pass') {
+    if (uatAll || mode === 'human' || result !== 'pass') {
       items.push({ item, type, mode: mode || 'unknown', result: result || 'unknown', evidence });
     }
   }
@@ -689,9 +716,9 @@ function cmdVerifyCollect(root) {
   info.total = tb.rows.length;
   info.collect = items;
   if (items.length === 0) {
-    info.message = '无需用户确认项：VERIFICATION 全部为 auto 且 pass。';
+    info.message = uatAll ? 'VERIFICATION 没有核查项。' : '无需用户确认项：VERIFICATION 全部为 auto 且 pass（config.uat_mode=all 时列出全部）。';
   }
-  return { command: 'verify-collect', ok: true, fatal: false, problems, warnings: [], info };
+  return { command: 'verify-collect', ok: true, fatal: false, problems, warnings, info };
 }
 
 function cmdAudit(root) {
@@ -723,19 +750,15 @@ function cmdAudit(root) {
     problems.push('ROADMAP.md 没有可解析的阶段行（格式：| 01 | 名称 | 目标 | 状态 |）');
   }
 
-  const phasesBase = join(pd, 'phases');
-  const diskDirs = isDir(phasesBase)
-    ? readdirSync(phasesBase)
-        .filter((d) => isDir(join(phasesBase, d)))
-        .sort()
-    : [];
+  const entries = allPhaseDirs(root);
 
   for (const p of roadmap.phases) {
-    const dirs = diskDirs.filter((d) => d.startsWith(p.id + '-'));
+    const dirs = entries.filter((e) => e.name.startsWith(p.id + '-'));
     const done = p.status === '完成';
     const art = { CONTEXT: false, RESEARCH: false, PLAN: 0, SUMMARY: 0, VALIDATION: false, VERIFICATION: false, UAT: false, UI_SPEC: false };
     if (dirs.length) {
-      const files = readPhaseDirFiles(root, dirs[0]);
+      const dirPath = dirs[0].path;
+      const files = listFilesIn(dirPath);
       art.CONTEXT = files.some((f) => new RegExp(`^${p.id}-CONTEXT\\.md$`).test(f));
       art.RESEARCH = files.some((f) => new RegExp(`^${p.id}-RESEARCH\\.md$`).test(f));
       art.PLAN = files.filter((f) => new RegExp(`^${p.id}-\\d+-PLAN\\.md$`).test(f)).length;
@@ -745,7 +768,6 @@ function cmdAudit(root) {
       art.UAT = files.some((f) => new RegExp(`^${p.id}-UAT\\.md$`).test(f));
       art.UI_SPEC = files.some((f) => new RegExp(`^${p.id}-UI-SPEC\\.md$`).test(f));
 
-      const dirPath = join(phasesBase, dirs[0]);
       if (art.UAT) {
         const md = readText(join(dirPath, `${p.id}-UAT.md`));
         const tb = findTable(md, ['验收项', '结果']);
@@ -774,21 +796,21 @@ function cmdAudit(root) {
     }
     if (done) {
       if (dirs.length === 0) {
-        problems.push(`阶段 ${p.id} 在 ROADMAP 标记为「完成」，但找不到阶段目录 .planning/phases/${p.id}-<slug>/`);
+        problems.push(`阶段 ${p.id} 在 ROADMAP 标记为「完成」，但找不到阶段目录（.planning/phases/ 与 .planning/archive/ 均无 ${p.id}-<slug>/）`);
       } else {
         if (!art.CONTEXT) problems.push(`阶段 ${p.id} 标记完成但缺少 ${p.id}-CONTEXT.md`);
         if (art.PLAN === 0) problems.push(`阶段 ${p.id} 标记完成但缺少 ${p.id}-01-PLAN.md`);
         if (art.SUMMARY === 0) problems.push(`阶段 ${p.id} 标记完成但缺少 ${p.id}-01-SUMMARY.md`);
-        if (!art.VERIFICATION) problems.push(`阶段 ${p.id} 标记完成但缺少 ${p.id}-VERIFICATION.md`);
+        if (!art.VERIFICATION) warnings.push(`阶段 ${p.id} 标记完成但缺少 ${p.id}-VERIFICATION.md（gsd-min 产物或未写；由 ${p.id}-UAT.md 兜底）`);
         if (!art.UAT) problems.push(`阶段 ${p.id} 标记完成但缺少 ${p.id}-UAT.md`);
       }
     }
-    info.phases.push({ id: p.id, name: p.name, status: p.status, dir: dirs[0] || null, artifacts: art });
+    info.phases.push({ id: p.id, name: p.name, status: p.status, dir: dirs[0] ? dirs[0].name : null, archived: dirs[0] ? !!dirs[0].archived : false, artifacts: art });
   }
 
-  for (const d of diskDirs) {
-    if (!roadmap.phases.some((p) => d.startsWith(p.id + '-'))) {
-      warnings.push(`阶段目录 ${d} 未在 ROADMAP.md 阶段表中登记`);
+  for (const e of entries) {
+    if (!roadmap.phases.some((p) => e.name.startsWith(p.id + '-'))) {
+      warnings.push(`阶段目录 ${e.name} 未在 ROADMAP.md 阶段表中登记`);
     }
   }
 
@@ -812,21 +834,17 @@ function cmdHealth(root) {
   const roadmap = readRoadmap(root);
   const req = readRequirements(root);
   const cfg = readConfig(root);
-  const phasesBase = join(pd, 'phases');
-  const diskDirs = isDir(phasesBase)
-    ? readdirSync(phasesBase)
-        .filter((d) => isDir(join(phasesBase, d)))
-        .sort()
-    : [];
+  const entries = allPhaseDirs(root);
   const phases = roadmap.phases.map((p) => {
-    const dir = diskDirs.find((d) => d.startsWith(p.id + '-')) || null;
-    const files = dir ? readPhaseDirFiles(root, dir) : [];
+    const hit = entries.find((e) => e.name.startsWith(p.id + '-')) || null;
+    const files = hit ? listFilesIn(hit.path) : [];
     const has = (re) => files.some((f) => re.test(f));
     return {
       id: p.id,
       name: p.name,
       status: p.status,
-      dir,
+      dir: hit ? hit.name : null,
+      archived: hit ? !!hit.archived : false,
       artifacts: {
         CONTEXT: has(new RegExp(`^${p.id}-CONTEXT\\.md$`)),
         RESEARCH: has(new RegExp(`^${p.id}-RESEARCH\\.md$`)),
@@ -874,9 +892,13 @@ function cmdMilestoneClose(root, args) {
   const warnings = [];
   const roadmap = readRoadmap(root);
   const req = readRequirements(root);
+  const cfg = readConfig(root);
   const phasesBase = join(pd, 'phases');
   const date = todayLocal();
-  const info = { date, dryRun: !!args.dryRun, archive: !!args.archive, phases: [], requirements: null, milestonesPath: join(pd, 'MILESTONES.md'), written: false, appended: false, archived: [] };
+  const archiveFromConfig = !args.archive && cfg.effective.archive_on_milestone_close === true;
+  const doArchive = !!args.archive || archiveFromConfig;
+  if (cfg.problems.length) warnings.push('config.json 有校验问题，已按默认值处理（先运行 config-check）');
+  const info = { date, dryRun: !!args.dryRun, archive: doArchive, archiveFromConfig, phases: [], requirements: null, milestonesPath: join(pd, 'MILESTONES.md'), written: false, appended: false, archived: [] };
 
   if (roadmap.md === null) problems.push('缺少 ROADMAP.md');
   else if (roadmap.phases.length === 0) problems.push('ROADMAP.md 没有可解析的阶段行');
@@ -913,10 +935,10 @@ function cmdMilestoneClose(root, args) {
         .filter((d) => isDir(join(phasesBase, d)))
         .sort()
     : [];
-  info.willArchive = args.archive ? phaseDirs : [];
+  info.willArchive = doArchive ? phaseDirs : [];
 
   if (args.dryRun) {
-    info.message = `dry-run：将${already ? '跳过追加' : '追加'} MILESTONES.md 记录${args.archive ? `，并归档 ${phaseDirs.length} 个阶段目录` : ''}。`;
+    info.message = `dry-run：将${already ? '跳过追加' : '追加'} MILESTONES.md 记录${doArchive ? `，并归档 ${phaseDirs.length} 个阶段目录${archiveFromConfig ? '（config.archive_on_milestone_close=true）' : ''}` : ''}。`;
     return { command: 'milestone-close', ok: true, fatal: false, problems, warnings, info };
   }
 
@@ -934,7 +956,7 @@ function cmdMilestoneClose(root, args) {
     } else {
       info.message = 'MILESTONES.md 已存在相同记录，跳过追加。';
     }
-    if (args.archive && phaseDirs.length) {
+    if (doArchive && phaseDirs.length) {
       if (!isDir(archiveDest)) mkdirSync(archiveDest, { recursive: true });
       for (const d of phaseDirs) {
         const src = join(archiveSrc, d);
@@ -979,7 +1001,7 @@ function formatResult(res, root) {
     if (i.phase !== undefined) {
       L(`当前阶段：${i.phase ?? '—'}；当前步骤：${i.step ?? '（缺失）'}；更新时间：${i.updated ?? '（缺失）'}`);
     }
-    if (i.phaseDir) L(`阶段目录：${i.phaseDir}`);
+    if (i.phaseDir) L(`阶段目录：${i.phaseDir}${i.phaseDirArchived ? '（已归档）' : ''}`);
     else if (i.phase) L('阶段目录：（未找到）');
     if (i.roadmapStatus) L(`ROADMAP 阶段状态：${i.roadmapStatus}`);
     L(`结论：${res.ok ? '通过' : res.fatal ? '无法校验' : '未通过'}`);
@@ -991,7 +1013,7 @@ function formatResult(res, root) {
       L('状态：尚未初始化（无 .planning/）');
     } else {
       L(`当前阶段：${i.phase ?? '—'}；当前步骤：${i.step ?? '（缺失）'}${i.updated ? `；更新时间：${i.updated}` : ''}`);
-      if (i.phaseDir) L(`阶段目录：${i.phaseDir}`);
+      if (i.phaseDir) L(`阶段目录：${i.phaseDir}${i.phaseArchived ? '（已归档）' : ''}`);
       if (i.roadmapStatus) L(`ROADMAP 阶段状态：${i.roadmapStatus}`);
       if (i.phaseFiles && i.phaseFiles.length) L(`已有产物：${i.phaseFiles.join(', ')}`);
       if (i.missingForStep && i.missingForStep.length) L(`本步骤缺少：${i.missingForStep.join(', ')}`);
@@ -1068,7 +1090,7 @@ function formatResult(res, root) {
       L('阶段产物：');
       for (const p of i.phases || []) {
         const a = p.artifacts;
-        L(`  ${p.id} ${p.name} [${p.status}] CONTEXT=${a.CONTEXT ? '✓' : '–'} RESEARCH=${a.RESEARCH ? '✓' : '–'} PLAN=${a.PLAN} SUMMARY=${a.SUMMARY} VALIDATION=${a.VALIDATION ? '✓' : '–'} VERIFICATION=${a.VERIFICATION ? '✓' : '–'} UAT=${a.UAT ? '✓' : '–'} UI=${a.UI_SPEC ? '✓' : '–'}`);
+        L(`  ${p.id} ${p.name} [${p.status}]${p.archived ? '（归档）' : ''} CONTEXT=${a.CONTEXT ? '✓' : '–'} RESEARCH=${a.RESEARCH ? '✓' : '–'} PLAN=${a.PLAN} SUMMARY=${a.SUMMARY} VALIDATION=${a.VALIDATION ? '✓' : '–'} VERIFICATION=${a.VERIFICATION ? '✓' : '–'} UAT=${a.UAT ? '✓' : '–'} UI=${a.UI_SPEC ? '✓' : '–'}`);
       }
       const r = i.requirements || {};
       L(`需求统计：共 ${r.total ?? 0} 条（完成 ${r.完成 ?? 0} / 进行中 ${r.进行中 ?? 0} / 待做 ${r.待做 ?? 0} / 取消 ${r.取消 ?? 0}）`);

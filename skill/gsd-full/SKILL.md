@@ -3,7 +3,7 @@ name: gsd-full
 description: "GSD 全量版（WorkBuddy 适配全量档）：初始化 → 讨论 → 计划 → 执行 → 验收 →（可选 Ship）→ 里程碑收尾，核心循环 + 子代理全员（Researcher / Planner / PlanChecker / Executor / Verifier / Auditor）+ RESEARCH 门禁 + PlanChecker 复核写 VALIDATION + wave 并行执行 + 覆盖感知验收 + config.json 9 键 + 里程碑归档（MILESTONES.md / archive）+ 9 命令校验脚本（init-check / state-check / next / config-check / coverage / verify-collect / audit / health / milestone-close），用 .planning/ 文件跨会话记状态。仅当用户明确说 gsd-full /「GSD 全量流程」时使用；用户说 gsd-min 或「极简 GSD」时用极简档，说 gsd-standard /「GSD 标准流程」/ 只说「gsd」时用标准档。普通问答和日常编码任务不要调用。"
 description_zh: "GSD 全量版（WorkBuddy 适配全量档）：初始化 → 讨论 → 计划 → 执行 → 验收 →（可选 Ship）→ 里程碑收尾，核心循环 + 子代理全员（Researcher / Planner / PlanChecker / Executor / Verifier / Auditor）+ RESEARCH 门禁 + PlanChecker 复核写 VALIDATION + wave 并行执行 + 覆盖感知验收 + config.json 9 键 + 里程碑归档（MILESTONES.md / archive）+ 9 命令校验脚本（init-check / state-check / next / config-check / coverage / verify-collect / audit / health / milestone-close），用 .planning/ 文件跨会话记状态。仅当用户明确说 gsd-full /「GSD 全量流程」时使用；用户说 gsd-min 或「极简 GSD」时用极简档，说 gsd-standard /「GSD 标准流程」/ 只说「gsd」时用标准档。普通问答和日常编码任务不要调用。"
 description_en: "GSD full workflow adapted for WorkBuddy: init -> discuss -> plan -> execute -> verify -> (optional) ship -> milestone close; core loop + all six subagent roles (Researcher / Planner / PlanChecker / Executor / Verifier / Auditor) + RESEARCH gate + PlanChecker review writing VALIDATION + wave-parallel execution + coverage-aware acceptance + config.json (9 keys) + milestone archiving (MILESTONES.md / archive) + nine validation script commands (init-check / state-check / next / config-check / coverage / verify-collect / audit / health / milestone-close), with .planning/ files for cross-session state. Use ONLY when the user explicitly says gsd-full / 'GSD full flow'; if the user says gsd-min / 'minimal GSD' use the minimal tier, and if they say gsd-standard / 'GSD standard flow' / just 'gsd' use the standard tier. Never auto-trigger on ordinary Q&A or daily coding tasks."
-version: 1.0.0
+version: 1.0.1
 display_name: "GSD Full"
 display_name_en: "GSD Full"
 visibility: "public"
@@ -56,7 +56,7 @@ STATE 步骤枚举：`discuss | plan | execute | verify | ship | milestone | don
 | `execute` | 依赖分层成 **wave**；`wave_parallel: true` 且同波 ≥2 任务 → 同消息并行派多个 **Executor**（长任务可 `run_in_background` + `TaskOutput`）；`subagents: false` → 主会话做并在 SUMMARY 写例外；不自动 commit（`commit: "suggest"` 时给建议 message） | `XX-01-SUMMARY.md`（每 plan 一份；记 wave / 子代理 / 改动 / 验收 / 遗留） | 每任务按验收方式实测通过 |
 | `verify` | 派 **Verifier**（只读、干净上下文）写 `XX-VERIFICATION.md`（列：核查项 / 类型 / 方式 auto 或 human / 结果 / 证据）；跑 `verify-collect` 取待确认清单；`uat_mode: "coverage-aware"` → 只把 `方式=human` 或 `结果!=pass` 的项交用户；`all` → 全部验收项；UAT 仍 **1 问 = 1 条**、一次 ≤2 条 | `XX-VERIFICATION.md`、`XX-UAT.md` | 所有核查项 pass；UAT 无 fail；否则回 Plan / Execute |
 | `ship`（可选） | 检查 `git status --short` / `git diff --stat`，核对与 SUMMARY 一致；给分支名、commit message、PR 标题 / 正文模板；`gh` 可用时给 `gh pr create` 示例（或用 GitHub 连接器建 PR），**用户确认后才执行**；完成后有下一阶段 → `discuss`，否则 → `milestone` | 建议文本（可记入 SUMMARY / UAT 备注） | 用户确认 |
-| `milestone` | ① 派 **Auditor**（可选，语义审计；至少运行 `audit`）；② `audit` 无 problems；③ `milestone-close` 写 `MILESTONES.md`（`archive_on_milestone_close: true` 或用户要求时加 `--archive`，归档 `phases/` → `archive/milestone-<YYYY-MM-DD>/`）；④ 更新 STATE → `done`（或开新里程碑 `discuss`） | `MILESTONES.md`（+ 归档目录） | `audit` exit 0；`milestone-close` exit 0 |
+| `milestone` | ① 派 **Auditor**（可选，语义审计；至少运行 `audit`）；② `audit` 无 problems；③ `milestone-close` 写 `MILESTONES.md`（`config.archive_on_milestone_close: true` 时自动归档，等价 `--archive`；用户要求归档也可显式加 `--archive`，归档 `phases/` → `archive/milestone-<YYYY-MM-DD>/`；归档后 `audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 仍同时扫描 `archive/`）；④ 更新 STATE → `done`（或开新里程碑 `discuss`） | `MILESTONES.md`（+ 归档目录） | `audit` exit 0；`milestone-close` exit 0 |
 | `done` | 全部完成；可给最终 Ship 总结 / `health` 概览 | — | — |
 
 ## full 专属门禁摘要
@@ -78,7 +78,7 @@ STATE 步骤枚举：`discuss | plan | execute | verify | ship | milestone | don
 | `wave_parallel` | `true` | execute 是否按 wave 并行派 Executor |
 | `uat_mode` | `"coverage-aware"` | UAT 只问 human / 非 pass 项，还是全部问（`"all"`） |
 | `commit` | `"suggest"` | 是否在 SUMMARY 给 commit message 建议（`"never"` = 不提） |
-| `archive_on_milestone_close` | `false` | milestone-close 默认是否 `--archive` |
+| `archive_on_milestone_close` | `false` | `true` = `milestone-close` 自动归档（等价 `--archive`） |
 | `ui_phase` | `false` | 为 `true` 时 discuss 必须产出 `XX-UI-SPEC.md`；`false` 且无界面工作时不要求 |
 
 文件缺失 = 全部默认值；未知键 → warning（向前兼容）；类型 / 枚举 / 范围错 → problem（exit 1）。完整表格与规则见 `references/config.md`，自检用 `node scripts/gsd.mjs config-check`。
@@ -92,8 +92,8 @@ STATE 步骤枚举：`discuss | plan | execute | verify | ship | milestone | don
 | `next` | 当前步骤 + 缺失产物 + 下一步建议（full 文案：plan 提 RESEARCH / PlanChecker / VALIDATION，verify 提 verify-collect 与覆盖感知，milestone 提 milestone-close，done 提 health / 新里程碑） |
 | `config-check` | 校验 `.planning/config.json`：缺失 → exit 0（提示使用默认值）；未知键 → warning；非法值 → exit 1 |
 | `coverage` | 需求闭环追踪：REQUIREMENTS 每行是否在 `*-PLAN.md`（计划）、`*-VERIFICATION.md` / `*-UAT.md`（验证）被引用 |
-| `verify-collect` | 从当前阶段的 `XX-VERIFICATION.md` 收集 `方式=human` 或 `结果!=pass` 的待用户确认项，输出编号清单（含 1 问 = 1 条提醒） |
-| `audit` | 一致性审计（只读）：根文件 / STATE / 已完成阶段的 CONTEXT、PLAN、SUMMARY、VERIFICATION、UAT 齐备性 / 需求闭环 / ROADMAP 与阶段目录对齐 |
+| `verify-collect` | 从当前阶段的 `XX-VERIFICATION.md`（`phases/` 或 `archive/`）收集待用户确认项：默认 `方式=human` 或 `结果!=pass`，`config.uat_mode=all` 时列出全部核查项；输出编号清单（含 1 问 = 1 条提醒） |
+| `audit` | 一致性审计（只读）：根文件 / STATE / 已完成阶段的 CONTEXT、PLAN、SUMMARY、UAT 齐备性 / 需求闭环 / ROADMAP 与阶段目录对齐；缺 `XX-VERIFICATION.md` 只 warning（UAT 仍必需）；同时扫 `phases/` 与 `archive/` |
 | `health` | 只读概览：当前阶段与步骤、各阶段产物完成矩阵、需求统计、config 摘要、`MILESTONES.md` 记录数 |
 | `milestone-close` | 里程碑收尾：校验所有阶段=完成、所有需求∈{完成, 取消} → 追加 `MILESTONES.md` 一节；`--archive` 归档 `phases/`；`--dry-run` 只报告 |
 

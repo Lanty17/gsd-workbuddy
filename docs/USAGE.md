@@ -1,6 +1,6 @@
 # GSD 三档使用手册（USAGE）
 
-适用于三个独立 skill：**`gsd-min`（极简）**、**`gsd-standard`（标准）**、**`gsd-full`（全量）**，版本均为 **1.0.0**。
+适用于三个独立 skill：**`gsd-min`（极简）**、**`gsd-standard`（标准）**、**`gsd-full`（全量）**，版本均为 **1.0.1**。
 
 三档共用同一套 `.planning/` 约定（根四件套、`phases/XX-<slug>/` 目录与 `XX-` 前缀命名、STATE 必填字段、UAT 逐条硬规则），**任何一档建立的 `.planning/` 都能直接换档继续**，无需迁移、无需重写已有产物。三档均**不会自动触发**，只由用户显式点档或按默认档口径调用。
 
@@ -19,7 +19,7 @@
 | 脚本 | 无 | 3 命令（`init-check` / `state-check` / `next`） | 9 命令（+ `config-check` / `coverage` / `verify-collect` / `audit` / `health` / `milestone-close`） |
 | templates / references | 内嵌最小骨架 / 无 | 10 个模板 / 4 个 references | 14 个模板 / 6 个 references |
 | config.json | 无 | 无 | 支持（9 键，缺省即默认） |
-| 里程碑收尾 | 无 | 无 | `milestone-close` + `MILESTONES.md` + 可选归档 |
+| 里程碑收尾 | 无 | 无 | `milestone-close` + `MILESTONES.md` + 归档（`--archive` 或 `config.archive_on_milestone_close=true` 自动） |
 | 适用场景 | 小项目 / 快速迭代 / 无常驻脚本环境 | 常规项目 / 需要子代理与结构化校验 | 长周期、多阶段、需要质量门禁与审计的项目 |
 
 ### 1.2 什么时候选哪档
@@ -260,9 +260,9 @@ ROADMAP 阶段状态：待做
 | `discuss` | 1–3 个影响实现的决策；当 `config.ui_phase: true` 或 CONTEXT 判定本阶段含界面 / 交互工作时，必须写 `XX-UI-SPEC.md`，否则不要求 | `XX-CONTEXT.md`、（`XX-UI-SPEC.md`） | 每条决策有选择 + 理由；非目标写清；UI 阶段须有 UI-SPEC |
 | `plan` | ① `config.research != "off"` → 派 **Researcher** 写 `XX-RESEARCH.md`（事实带来源）；`off` → 在 PLAN 注明。② **Planner** 子代理出 `XX-01-PLAN.md` 草案。③ **10 条自检**（standard 6 条 + 需求覆盖矩阵逐条映射 REQ-ID / CONTEXT 决策逐条映射任务 / 风险与回滚 / 验证策略 auto-human 分离）。④ `plan_check: true` 时派 **PlanChecker** 复核并写 `XX-VALIDATION.md`，最多 `plan_check_rounds` 轮；用尽仍 fail → 停下列问题，不进 execute | `XX-RESEARCH.md`、`XX-01-PLAN.md`、`XX-VALIDATION.md` | 10 条自检全过 + VALIDATION 结论 pass（或 `plan_check: false` 并在 PLAN 写明） |
 | `execute` | 依赖分层成 **wave**；`wave_parallel: true` 且同波 ≥2 任务 → 同消息并行派多个 **Executor**（长任务可 `run_in_background` + `TaskOutput`）；`subagents: false` → 主会话做并在 SUMMARY 写例外；不自动 commit（`commit: "suggest"` 时给建议 message） | `XX-01-SUMMARY.md`（每 plan 一份；记 wave / 子代理 / 改动 / 验收 / 遗留） | 每任务按验收方式实测通过 |
-| `verify` | 派 **Verifier**（只读、干净上下文）写 `XX-VERIFICATION.md`（列：核查项 / 类型 / 方式 auto 或 human / 结果 / 证据）；跑 `verify-collect` 取待确认清单；`uat_mode: "coverage-aware"` → 只把 `方式=human` 或 `结果!=pass` 的项交用户；`all` → 全部验收项；UAT 仍 1 问 = 1 条、一次 ≤2 条 | `XX-VERIFICATION.md`、`XX-UAT.md` | 所有核查项 pass；UAT 无 fail；否则回 Plan / Execute |
+| `verify` | 派 **Verifier**（只读、干净上下文）写 `XX-VERIFICATION.md`（列：核查项 / 类型 / 方式 auto 或 human / 结果 / 证据）；跑 `verify-collect` 取待确认清单（脚本读 `config.uat_mode`：`coverage-aware` → 只列 `方式=human` 或 `结果!=pass` 的项；`all` → 列出全部核查项）；按清单逐条问用户，UAT 仍 1 问 = 1 条、一次 ≤2 条 | `XX-VERIFICATION.md`、`XX-UAT.md` | 所有核查项 pass；UAT 无 fail；否则回 Plan / Execute |
 | `ship`（可选） | 检查 `git status --short` / `git diff --stat`，核对与 SUMMARY 一致；给分支名、commit message、PR 标题 / 正文模板；`gh` 可用时给 `gh pr create` 示例（或用 GitHub 连接器建 PR），**用户确认后才执行**；完成后有下一阶段 → `discuss`，否则 → `milestone` | 建议文本（可记入 SUMMARY / UAT 备注） | 用户确认；不自动执行 |
-| `milestone` | ① 派 **Auditor**（可选，语义审计；至少运行 `audit`）；② `audit` 无 problems；③ `milestone-close` 写 `MILESTONES.md`（`archive_on_milestone_close: true` 或用户要求时加 `--archive`，归档 `phases/` → `archive/milestone-<YYYY-MM-DD>/`）；④ 更新 STATE → `done`（或开新里程碑 `discuss`） | `MILESTONES.md`（+ 归档目录） | `audit` exit 0；`milestone-close` exit 0 |
+| `milestone` | ① 派 **Auditor**（可选，语义审计；至少运行 `audit`）；② `audit` 无 problems；③ `milestone-close` 写 `MILESTONES.md`（`archive_on_milestone_close: true` 时**自动归档**，等价 `--archive`，无需显式加参数；为 `false` 且用户要求归档时加 `--archive`；归档 `phases/` → `archive/milestone-<YYYY-MM-DD>/`）；④ 更新 STATE → `done`（或开新里程碑 `discuss`） | `MILESTONES.md`（+ 归档目录） | `audit` exit 0；`milestone-close` exit 0 |
 | `done` | 全部完成；可给最终 Ship 总结 / `health` 概览 | — | — |
 
 ### 5.3 `.planning/config.json`（9 键）
@@ -276,9 +276,9 @@ ROADMAP 阶段状态：待做
 | `plan_check_rounds` | integer | `2` | `0`–`5` 的整数 | PlanChecker 最多复核轮数（`0` = 只做 1 次检查，不回环）；用尽仍 fail → 停下列问题，不进 execute |
 | `subagents` | boolean | `true` | `true` / `false` | 是否默认派子代理（Researcher / Planner / PlanChecker / Executor / Verifier / Auditor）；`false` = 主会话代做，并在 SUMMARY 写例外 |
 | `wave_parallel` | boolean | `true` | `true` / `false` | execute 是否按依赖分层成 wave，同波 ≥2 个任务同消息并行派多个 Executor；`false` = 单线顺序执行 |
-| `uat_mode` | string | `"coverage-aware"` | `"coverage-aware"` / `"all"` | UAT 问多少条：`"coverage-aware"` = 只把 `方式=human` 或 `结果!=pass` 的核查项交用户（`verify-collect` 输出）；`"all"` = 全部核查项都逐条问 |
+| `uat_mode` | string | `"coverage-aware"` | `"coverage-aware"` / `"all"` | `verify-collect` 的筛选口径：`"coverage-aware"` = 只把 `方式=human` 或 `结果!=pass` 的核查项交用户（`verify-collect` 输出）；`"all"` = 列出全部核查项、都逐条问 |
 | `commit` | string | `"suggest"` | `"suggest"` / `"never"` | `"suggest"` = 在 SUMMARY 给出 commit message 建议（只建议，不执行）；`"never"` = 连建议也不写；两种取值下都不擅自 `git commit` / `git push` |
-| `archive_on_milestone_close` | boolean | `false` | `true` / `false` | `milestone-close` 默认是否带 `--archive`（把 `phases/*` 移到 `archive/milestone-<YYYY-MM-DD>/`）；`false` 时需显式传 `--archive` 或用户要求 |
+| `archive_on_milestone_close` | boolean | `false` | `true` / `false` | `true` = `milestone-close` 自动归档（等价 `--archive`，把 `phases/*` 移到 `archive/milestone-<YYYY-MM-DD>/`，无需显式加参数）；`false` 时需显式传 `--archive` 或用户要求 |
 | `ui_phase` | boolean | `false` | `true` / `false` | `true` = discuss 必须产出 `XX-UI-SPEC.md`；`false` = 仅当 CONTEXT 判定本阶段含界面 / 交互工作时才要求 |
 
 ### 5.4 脚本（9 命令）
@@ -288,14 +288,14 @@ ROADMAP 阶段状态：待做
 | 命令 | 作用 | 关键行为 | 退出码 |
 |---|---|---|---|
 | `init-check` | 根四件套与 ROADMAP / REQUIREMENTS 校验 | 同 standard；`config.json` 存在时同时校验（问题计入 problems） | 0 / 1 / 2 |
-| `state-check` | STATE 字段 / 步骤枚举（含 `milestone`）/ 阶段目录 | 同 standard；接受 `milestone` 步骤 | 0 / 1 / 2 |
-| `next` | 当前步骤 + 缺失产物 + 下一步建议 | full 文案：plan 提 RESEARCH / PlanChecker / VALIDATION；verify 提 `verify-collect` 与覆盖感知；`milestone` 提 `milestone-close`；`done` 提 `health` / 新里程碑 | 0 / 1 / 2 |
+| `state-check` | STATE 字段 / 步骤枚举（含 `milestone`）/ 阶段目录 | 同 standard；接受 `milestone` 步骤；同时扫 `phases/` 与 `archive/*/`，归档目录在输出里标「（已归档）」 | 0 / 1 / 2 |
+| `next` | 当前步骤 + 缺失产物 + 下一步建议 | full 文案：plan 提 RESEARCH / PlanChecker / VALIDATION；verify 提 `verify-collect` 与覆盖感知；`milestone` 提 `milestone-close`（不把 `MILESTONES.md` 列为缺少；`archive_on_milestone_close=true` 时提示将自动归档，否则提示「需要归档时加 --archive」）；`done` 提 `health` / 新里程碑；阶段目录同时扫 `archive/*/`，标「（已归档）」 | 0 / 1 / 2 |
 | `config-check` | 校验 `.planning/config.json` | 缺失 → exit 0（info「使用默认值」）；未知键 warning；非法值 problem | 0 / 1 / 2 |
-| `coverage` | 需求闭环追踪 | REQUIREMENTS 每行 → 是否在 `*-PLAN.md` 被引用（计划）、在 `*-VERIFICATION.md` 或 `*-UAT.md` 被引用（验证）；问题：状态=完成但未被验证引用；warning：待做/进行中且未在 PLAN 引用；输出表 + 统计 | 0 / 1 / 2 |
-| `verify-collect` | 收集待用户确认的验收项 | 读当前阶段目录的 `XX-VERIFICATION.md`（表头需含 核查项/类型/方式/结果/证据）；筛出 `方式=human` 或 `结果!=pass`；输出编号清单（含 1 问 = 1 条提醒）；文件缺失 / 表头不符 → 1 | 0 / 1 / 2 |
-| `audit` | 一致性审计（只读） | 检查：根文件 / STATE；ROADMAP 状态=完成的阶段具备 CONTEXT、≥1 PLAN、≥1 SUMMARY、VERIFICATION、UAT 且 UAT 无 fail、VERIFICATION 无 fail（gap → warning）；需求闭环问题（同 coverage）；阶段目录无对应 ROADMAP 行 → warning | 0 / 1 / 2 |
-| `health` | 只读概览 | 当前阶段 / 步骤；各阶段产物完成矩阵；需求统计；config 摘要；`MILESTONES.md` 记录数 | 0 / 2（缺 `.planning` 或 STATE 无法解析） |
-| `milestone-close` | 里程碑收尾 | 校验：所有阶段=完成、所有需求∈{完成, 取消}，否则 exit 1 且不写盘；向 `MILESTONES.md` 追加一节（日期、阶段清单、需求统计；同日同阶段不重复）；`--archive` 移动 `phases/*` 到 `archive/milestone-<YYYY-MM-DD>/`；`--dry-run` 只报告 | 0 / 1 / 2 |
+| `coverage` | 需求闭环追踪 | REQUIREMENTS 每行 → 是否在 `*-PLAN.md` 被引用（计划）、在 `*-VERIFICATION.md` 或 `*-UAT.md` 被引用（验证）；问题：状态=完成但未被验证引用；warning：待做/进行中且未在 PLAN 引用；输出表 + 统计；同时扫 `phases/` 与 `archive/*/` | 0 / 1 / 2 |
+| `verify-collect` | 收集待用户确认的验收项 | 读当前阶段目录（`phases/` 或 `archive/`）的 `XX-VERIFICATION.md`（表头需含 核查项/类型/方式/结果/证据）；读 `config.uat_mode`：默认 `coverage-aware` 只列 `方式=human` 或 `结果!=pass` 项，`all` 列全部核查项（`--json` 的 `info.uatMode` 给出当前 `uat_mode`）；输出编号清单（含 1 问 = 1 条提醒）；文件缺失 / 表头不符 → 1 | 0 / 1 / 2 |
+| `audit` | 一致性审计（只读） | 检查：根文件 / STATE；ROADMAP 状态=完成的阶段具备 CONTEXT、≥1 PLAN、≥1 SUMMARY、UAT 且 UAT 无 fail；`XX-VERIFICATION.md` 缺失**只 warning**（gsd-min 产物或未写；由 `XX-UAT.md` 兜底），存在则无 fail（gap → warning）；需求闭环问题（同 coverage）；阶段目录无对应 ROADMAP 行 → warning；同时扫 `phases/` 与 `archive/*/`（归档后仍可 exit 0） | 0 / 1 / 2 |
+| `health` | 只读概览 | 当前阶段 / 步骤；各阶段产物完成矩阵（归档阶段标「（归档）」）；需求统计；config 摘要；`MILESTONES.md` 记录数；同时扫 `archive/*/` | 0 / 2（缺 `.planning` 或 STATE 无法解析） |
+| `milestone-close` | 里程碑收尾 | 校验：所有阶段=完成、所有需求∈{完成, 取消}，否则 exit 1 且不写盘；向 `MILESTONES.md` 追加一节（`## <YYYY-MM-DD> 里程碑关闭` / `- 阶段：…` / `- 需求：共 N 条（完成 N / 取消 N）`；同日同阶段不重复）；读 `config.archive_on_milestone_close`：`true` 时自动归档（等价 `--archive`，无需显式加），`--archive` 仍可用，移动 `phases/*` 到 `archive/milestone-<YYYY-MM-DD>/`；`--dry-run` 只报告（config 触发时文案写「（config.archive_on_milestone_close=true）」）；非法 config 按默认值并在提醒里说明 | 0 / 1 / 2 |
 
 示例（`examples/sample` 上的只读概览）：
 
@@ -324,8 +324,8 @@ MILESTONES.md：不存在
 
 - `方式` 只取 `auto` 或 `human`：`auto` 可自动验证，`human` 需用户判断；表后附 `## 缺口清单`。
 - **`XX-VALIDATION.md`**（PlanChecker 复核记录）：轮次 / 复核人 / 检查项 / 问题 / 修订 / 结论，每轮一节；`plan_check: false` 时写明「已关闭」+ 理由 + 主会话 10 条自检结论。
-- **`MILESTONES.md`**（根目录，`milestone-close` 追加）：`# 里程碑记录` + 每节日期、阶段清单、需求统计；同日同阶段不重复追加。
-- **`archive/milestone-<YYYY-MM-DD>/`**：`--archive` 时由 `phases/*` 整目录移入；归档内容只读，新里程碑的 `phases/` 从 `01` 重新编号。
+- **`MILESTONES.md`**（根目录，`milestone-close` 追加）：`# 里程碑记录` + 每节 `## <YYYY-MM-DD> 里程碑关闭`、`- 阶段：01 <阶段名>、02 <阶段名>`、`- 需求：共 <N> 条（完成 <N> / 取消 <N>）`；同日同阶段不重复追加（格式见 `templates/MILESTONES.md`）。
+- **`archive/milestone-<YYYY-MM-DD>/`**：`--archive` 或 `config.archive_on_milestone_close=true` 时由 `phases/*` 整目录移入；归档内容只读，新里程碑的 `phases/` 从 `01` 重新编号。归档后脚本仍同时扫描 `phases/` 与 `archive/*/`（`phases/` 优先、归档兜底），`audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 仍可 exit 0。
 - **`XX-UI-SPEC.md`**（可选）：页面 / 组件 / 交互 / 状态 / 验收点；`ui_phase: true` 或判定含界面工作时必需。
 
 ### 5.6 子代理角色与并行
@@ -354,7 +354,7 @@ MILESTONES.md：不存在
 | 方向 | 需要补的产物 | 注意 |
 |---|---|---|
 | `min → standard` | 装 `gsd-standard`；可选补 `XX-VERIFICATION.md`（验收前）、可选补 `XX-RESEARCH.md` | 不改已有 CONTEXT / PLAN / SUMMARY / UAT；3 命令可直接读同一 `.planning/` |
-| `min → full` | 装 `gsd-full`；可选补 `.planning/config.json`；plan 前补 `XX-RESEARCH.md`；plan 时补 `XX-VALIDATION.md`；验收补 `XX-VERIFICATION.md`（含方式列）；里程碑收尾补 `MILESTONES.md` | 步骤枚举多 `milestone`；按 `next` 提示逐步补，不要求回头重做已完成阶段 |
+| `min → full` | 装 `gsd-full`；可选补 `.planning/config.json`；plan 前补 `XX-RESEARCH.md`；plan 时补 `XX-VALIDATION.md`；验收补 `XX-VERIFICATION.md`（含方式列；可后补，已完成阶段缺它只 warning）；里程碑收尾补 `MILESTONES.md` | 步骤枚举多 `milestone`；min 阶段没有 `XX-VERIFICATION.md` 时只记 warning（由 `XX-UAT.md` 兜底），不阻断 `audit`；按 `next` 提示逐步补，不要求回头重做已完成阶段 |
 | `standard → full` | 装 `gsd-full`；按需补 `XX-RESEARCH.md`、`XX-VALIDATION.md`（`plan_check: true` 时）、`XX-VERIFICATION.md` 的**方式列**、界面阶段 `XX-UI-SPEC.md`、`config.json`（可选）、`MILESTONES.md`（由 `milestone-close` 生成） | standard 已有产物 full 全部认得，已有 RESEARCH / VERIFICATION 直接沿用；UAT 满足 1 问 = 1 条即可 |
 | `full → standard` | 装 `gsd-standard`，切过去即可 | **不删文件**：多出的 `config.json` / VALIDATION / UI-SPEC / `MILESTONES.md` / `archive/` 被忽略，不影响运行 |
 | `full → min` | 装 `gsd-min`，切过去即可 | **不删文件**；唯一冲突：STATE 步骤为 `milestone` 时 min 不认，先改成 `ship` 或 `done` |
@@ -376,20 +376,20 @@ MILESTONES.md：不存在
 
 | 现象 | 处理 |
 |---|---|
-| `state-check` 报「找不到阶段目录」 | 建立 `.planning/phases/XX-<slug>/` 并写 `XX-CONTEXT.md`；或修正 STATE 的阶段号（两位补零、slug 小写连字符） |
+| `state-check` 报「找不到阶段目录」 | 脚本会同时扫 `.planning/phases/` 与 `.planning/archive/*/`；两处都没有才报错。建立 `.planning/phases/XX-<slug>/` 并写 `XX-CONTEXT.md`；或修正 STATE 的阶段号（两位补零、slug 小写连字符）；若阶段已归档，输出里的阶段目录会标「（已归档）」 |
 | `state-check` 报步骤非法 | 改为合法枚举：min / standard 为 `discuss / plan / execute / verify / ship / done`，full 另有 `milestone`；`milestone` 只在 gsd-full 允许 |
 | `init-check` 提醒占位符 | 把模板里 `<...>` 占位替换成实际内容（如 `| <域-01> |`）；表格缺列 / 状态非法按输出改 |
-| `next` 提示「本步骤缺少 …」 | 按对应模板补写产物，不跳步（full 如 plan 缺 RESEARCH / VALIDATION、verify 缺 VERIFICATION） |
+| `next` 提示「本步骤缺少 …」 | 按对应模板补写产物，不跳步（full 如 plan 缺 RESEARCH / VALIDATION、verify 缺 VERIFICATION；`milestone` 步骤不再把 `MILESTONES.md` 列为缺少，改提示加 `--archive` 或说明 config 会自动归档） |
 | `config-check` exit 1 | `.planning/config.json` 类型 / 枚举 / 范围错或 JSON 解析失败：按 problems 逐条改 JSON（9 键类型与允许值见 §5.3），**或直接删除 `config.json` 回到全部默认值**；只有未知键 warning 时 exit 0，不必处理 |
 | `config-check` exit 2 | 找不到 `.planning/` 或参数用法错：确认 `--root <项目根>` 正确；无 `.planning/` 先初始化 |
-| `verify-collect` exit 1 | 当前阶段缺 `XX-VERIFICATION.md`，或表头缺 `核查项 / 类型 / 方式 / 结果 / 证据` 五列之一：派 Verifier 补写（表头五列齐全、`方式 = auto \| human`、`结果 = pass \| fail \| gap`），列名一字不改，补好重跑 |
-| `audit` exit 1 | 常见原因：ROADMAP 状态=完成的阶段缺 CONTEXT / PLAN / SUMMARY / VERIFICATION / UAT；UAT 或 VERIFICATION 有 `fail`；需求状态=完成但未被验证引用；需求闭环问题。按输出清单补产物或修状态（回退阶段状态、修结果并重验）；`audit` 只读不改文件 |
-| `milestone-close` exit 1 | 仍有阶段未完成，或仍有需求不在 {完成, 取消} / 未被验证引用——**exit 1 时不写盘是正确的**：先补齐未完成阶段与未闭环需求，再跑；`--archive` 前先 `--dry-run` 看将移动的目录 |
+| `verify-collect` exit 1 | 当前阶段缺 `XX-VERIFICATION.md`，或表头缺 `核查项 / 类型 / 方式 / 结果 / 证据` 五列之一：派 Verifier 补写（表头五列齐全、`方式 = auto \| human`、`结果 = pass \| fail \| gap`），列名一字不改，补好重跑。脚本按 `config.uat_mode` 筛选：默认 `coverage-aware` 只列 `方式=human` 或 `结果!=pass` 项，`all` 列全部核查项 |
+| `audit` exit 1 | 常见原因：ROADMAP 状态=完成的阶段缺 CONTEXT / PLAN / SUMMARY / UAT；UAT 或 VERIFICATION 有 `fail`；需求状态=完成但未被验证引用；需求闭环问题。按输出清单补产物或修状态（回退阶段状态、修结果并重验）；`audit` 只读不改文件。注意：缺 `XX-VERIFICATION.md` **只记 warning**（gsd-min 产物或未写，由 `XX-UAT.md` 兜底），不阻断 `audit`；缺 `XX-UAT.md` 才是问题；阶段已归档也能被扫到（归档后仍可 exit 0） |
+| `milestone-close` exit 1 | 仍有阶段未完成，或仍有需求不在 {完成, 取消} / 未被验证引用——**exit 1 时不写盘是正确的**：先补齐未完成阶段与未闭环需求，再跑；`config.archive_on_milestone_close=true` 时自动归档（等价 `--archive`，不用再加参数），其他情况归档前先 `--dry-run` 看将移动的目录 |
 | `coverage` exit 1 | 需求状态=完成但未被 `*-VERIFICATION.md` / `*-UAT.md` 引用：补验证引用（重验或把需求写进核查项 / UAT） |
 | PlanChecker 用尽 `plan_check_rounds` 仍 fail | 停下列问题给用户，**不进 execute**；修 PLAN 后再复核，或调高 `plan_check_rounds`（0–5） |
 | 验收失败 | UAT / VERIFICATION 记问题 → 回 `plan` 建修复任务或 `execute` 直接修 → 重验；失败记录保留在备注，不删改历史 |
 | 子代理失败 / 超时 / 跑偏 | 缩小任务重派或主会话接手；核对是否越界改了文件（子代理不应写 `.planning/`）；后台任务用 `TaskOutput` 取结果 |
-| `milestone` 中途中断 | 先看盘再动手：已有本节则不要重复追加，归档用 `milestone-close --archive --dry-run` 预览后再执行；已归档目录不要手工重命名 |
+| `milestone` 中途中断 | 先看盘再动手：已有本节则不要重复追加，归档用 `milestone-close --archive --dry-run` 预览后再执行（`config.archive_on_milestone_close=true` 时本就会自动归档，无需再加 `--archive`）；已归档目录不要手工重命名 |
 | 改已确认决策 / 需求 | 先改 CONTEXT（记原因日期）或 REQUIREMENTS / ROADMAP，再重估受影响任务并重验 |
 | 改过 `config.json` 后行为没变 | 跑 `config-check` 确认生效值与 warnings；未知键会被忽略，非法值会 exit 1 |
 | 工作目录不对 / 中文乱码 | 脚本一律带 `--root <项目根>`；中文输出异常时用 `--json` 或 `chcp 65001` 重试 |

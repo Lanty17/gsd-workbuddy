@@ -91,10 +91,10 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
    - 例外：本阶段改动 <2 个文件且无测试时，可主会话自查，并在 VERIFICATION 写明例外理由。
    - 表头固定为：`| 核查项 | 类型 | 方式 | 结果 | 证据 |`；`类型 = 验收标准 / 需求 / 决策`，`方式 = auto | human`，`结果 = pass | fail | gap`，`证据 = 命令输出或 文件路径:行号`。`auto` = 可由命令 / 脚本自动验证；`human` = 需用户主观判断。
 2. **有 `fail` / `gap`** → 回 Plan / Execute 建修复任务并执行 → 重新验证（重跑 Verifier 或更新 VERIFICATION）；不要带着 fail 进 UAT 结论。
-3. **收集待确认项**：运行 `node scripts/gsd.mjs verify-collect --root <项目根>`，得到待用户确认的编号清单（脚本筛出 `方式=human` 或 `结果!=pass` 的项；文件缺失 / 表头不符会 exit 1）。
+3. **收集待确认项**：运行 `node scripts/gsd.mjs verify-collect --root <项目根>`，得到待用户确认的编号清单。脚本读取 `config.uat_mode`：`coverage-aware`（默认）只筛出 `方式=human` 或 `结果!=pass` 的项，`all` 时列出全部核查项（文本输出只列检查项 / 总计；`--json` 的 `info.uatMode` 为当前 `uat_mode`）；文件缺失 / 表头不符会 exit 1。
 4. **按 `config.uat_mode` 决定问什么**（默认 `coverage-aware`）：
    - `coverage-aware` → 只把 `方式=human` 或 `结果!=pass` 的项交用户确认（`auto` 且 `pass` 的项直接采信 VERIFICATION 证据，不再逐条问）。
-   - `all` → 全部验收项都问。
+   - `all` → 全部验收项都问（`verify-collect` 已列出全部核查项）。
 5. **UAT 硬规则（不允许合并 / 简化）**：
    - **1 个 `AskUserQuestion` 问题只对应 1 条验收项**；`question` 写「验收项 + 实测证据摘要」。
    - **一次最多 2 条**；超过 2 条就分多轮问完，全部问完再写 UAT 结论。
@@ -127,14 +127,14 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
 ## 6. Milestone（里程碑收尾）
 
 1. **可选 Auditor（语义审计）**：派 **Auditor** 子代理（只读，prompt 见 `subagents.md`）对照 REQUIREMENTS / CONTEXT / ROADMAP 与全部产物，找漏项 / 矛盾 / 需求未闭环；主会话把结论记入 `MILESTONES.md` 对应小节或 STATE「未决问题」。至少必须跑第 2 步脚本。
-2. **一致性审计**：运行 `node scripts/gsd.mjs audit --root .`，必须 **exit 0**。exit 1 时按 problems 修正产物 / 补验证 / 修需求状态后重跑；warning 可记录但不必阻断（gap 记 warning）。
+2. **一致性审计**：运行 `node scripts/gsd.mjs audit --root .`，必须 **exit 0**。exit 1 时按 problems 修正产物 / 补验证 / 修需求状态后重跑；warning 可记录但不必阻断（gap、已完成阶段缺 VERIFICATION 都记 warning）。
 3. **关闭里程碑**：运行 `node scripts/gsd.mjs milestone-close --root .`
    - 前置校验：所有阶段状态=完成、所有需求状态 ∈ {完成, 取消}；否则 exit 1 且不写盘 → 回对应阶段补齐。
    - 可先加 `--dry-run` 看将写入 / 将归档的内容，再正式执行。
-   - `config.archive_on_milestone_close: true` 或用户要求归档时加 `--archive`：归档后 `.planning/phases/` 下的阶段目录移入 `.planning/archive/milestone-<YYYY-MM-DD>/`。
-   - 成功则向 `.planning/MILESTONES.md` 追加一节（日期、阶段清单、需求统计；同日同阶段不重复）。
+   - **归档**：`config.archive_on_milestone_close: true` 时 `milestone-close` **自动归档**（等价 `--archive`，无需显式加参数）；用户要求归档时也可显式加 `--archive`。归档后 `.planning/phases/` 下的阶段目录移入 `.planning/archive/milestone-<YYYY-MM-DD>/`。
+   - 成功则向 `.planning/MILESTONES.md` 追加一节（`## <YYYY-MM-DD> 里程碑关闭`、`- 阶段：XX <阶段名>、…`、`- 需求：共 <N> 条（完成 <N> / 取消 <N>）`；同日同阶段不重复）。
 4. **更新 STATE**：`milestone-close` exit 0 后，步骤置 `done`（若用户要开新里程碑 → 新建阶段 / 改 ROADMAP，步骤置 `discuss`）。
-5. 归档后注意：新里程碑的 `phases/` 重新从 `01` 起编号；历史产物在 `archive/` 下只读留档。
+5. 归档后注意：新里程碑的 `phases/` 重新从 `01` 起编号；历史产物在 `archive/` 下只读留档。`audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 同时扫描 `.planning/phases/` 与 `.planning/archive/*/`（`phases/` 优先、归档兜底），所以归档后这些校验仍可 exit 0；`state-check` / `next` 输出阶段目录时会标「（已归档）」，`health` 标「（归档）」。
 
 门禁：`audit` exit 0（`--root .`，即当前项目根）；`milestone-close` exit 0。
 
@@ -152,7 +152,7 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
 | `plan_check_rounds` 轮用尽仍 `fail` | **停下不进 execute**：整理阻塞问题 + 候选方案交用户决策；用户改需求 → 先改 CONTEXT / REQUIREMENTS 再重走 plan |
 | PlanChecker 结论 `fail`（未用尽轮数） | 按 problems 修订 PLAN，轮次 +1 重派复核，写入 VALIDATION 下一轮 |
 | `verify-collect` exit 1 | 多为 `XX-VERIFICATION.md` 缺失或表头不符 → 补齐 / 改为 `| 核查项 | 类型 | 方式 | 结果 | 证据 |` 后重跑；exit 2 查路径与 Node 环境 |
-| `audit` exit 1 | 按 problems 列表逐项修：补阶段产物、修需求状态、补 UAT / VERIFICATION、把阶段状态改对；修完重跑至 exit 0 |
+| `audit` exit 1 | 按 problems 列表逐项修：补阶段产物（缺 `XX-UAT.md` 才是 problem；缺 `XX-VERIFICATION.md` 只 warning，不阻断）、修需求状态、把阶段状态改对、修 VERIFICATION 的 fail 项；修完重跑至 exit 0 |
 | `milestone-close` exit 1 | 阶段未全完成或需求未全终态（完成 / 取消）→ 回对应阶段补验收 / 改状态；exit 2 查参数与路径；`--dry-run` 先看差异 |
 | Executor 失败 / 超时 | 缩小任务重派，或主会话接手；边界外改动回滚（不保留越界改动）；在 SUMMARY 记录原因 |
 | 子代理越界（写了 `.planning/` 或改了范围外文件） | 主会话回退越界改动，产物由主会话重写；在 SUMMARY / VERIFICATION 记例外 |

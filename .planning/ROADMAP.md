@@ -10,8 +10,9 @@
 | 04 | tier-design | 核对 WorkBuddy 全组件能力，产出全组件适配矩阵与 min / standard / full 三档规格 | 完成 |
 | 05 | tier-implementation | 落地三个独立 skill（gsd-min / gsd-standard / gsd-full）、安装脚本与自动化测试 | 完成 |
 | 06 | validation-and-release | 三档加载与演练验证、文档更新、1.0.0 发布 | 完成 |
+| 07 | audit-fixes | 修复 gsd-full 独立审计发现的 4 个缺陷与 3 处文档漂移，发布 1.0.1 | 完成 |
 
-> 里程碑 1：Phase 01–03（v0.2.0，已完成）。里程碑 2：Phase 04–06（v1.0.0 三档适配）。
+> 里程碑 1：Phase 01–03（v0.2.0，已完成）。里程碑 2：Phase 04–06（v1.0.0 三档适配）。里程碑 3：Phase 07（v1.0.1 审计修复）。
 
 ## 阶段 01：调研与形态决策（research-and-decide）
 - 交付物：
@@ -69,3 +70,18 @@
   - 自动化测试通过；`docs/COMPONENTS.md` 与 `04-RESEARCH.md` 的矩阵一致
   - 文档覆盖三档选择、安装、切换、升级路径；提交已推送到 GitHub `main`
 - 验收结果：通过（`06-UAT.md`，4 条 / 2 轮）；按用户确认打 `v1.0.0` tag 并建 GitHub Release
+
+## 阶段 07：审计修复（audit-fixes）
+- 交付物：
+  - `07-AUDIT.md`：独立审计原始发现与修复状态
+  - `skill/gsd-full/scripts/gsd.mjs`：4 个缺陷修复（归档感知、`uat_mode`、`archive_on_milestone_close`、min→full 兼容）
+  - 文档与模板漂移修复（`references/config.md`、`components.md`、`loop.md`、`recovery.md`、`state-and-files.md`、`templates/MILESTONES.md`、`docs/USAGE.md`、`docs/COMPONENTS.md`、`CHANGELOG.md`）
+  - `tests/smoke.mjs`：4 个修复的回归断言
+  - 三档版本 1.0.1、安装同步、提交推送与 tag
+- 验收标准：
+  - 归档后 `audit` / `coverage` / `state-check` / `health` 均 exit 0（`--archive` 后实测）
+  - `config.uat_mode = "all"` 时 `verify-collect` 列出全部核查项；`config.archive_on_milestone_close = true` 时 `milestone-close` 自动归档
+  - min 完成的项目切 full 后 `audit` exit 0（仅 warning）
+  - `node tests/smoke.mjs` 全部通过；仓库 `audit` exit 0
+  - 三档版本号统一 1.0.1，已安装目录与仓库 `diff -r` 一致
+- 验收结果：通过（`07-UAT.md`，5 条 / 3 轮）；发布 `v1.0.1`（commit + push main + tag + Release）

@@ -19,7 +19,7 @@
 | 需求 VERIFY-02（三档加载验证与演练） | 需求 | pass（按名加载待新会话） | `06-REHEARSAL.md`：`skill_management` 登记、full 9 命令完整 fixture 全 exit 0（`--dry-run` 未落盘）、`examples/sample` 上 standard/full `next` 路由一致；按名加载为 gap |
 | 需求 RELEASE-01（1.0.0 + 提交推送） | 需求 | gap（待 ship） | 三档 `SKILL.md` 与 README / USAGE / CHANGELOG 均 1.0.0；提交推送待在 ship 执行 |
 | 文档准确性（Verifier 第 2 轮） | 文档准确性 | pass | README 加载行改「部分通过（待新会话）」；COMPONENTS「五条」；USAGE health 示例补 `生效：...` 行、`结果 = pass \| fail \| gap`；SUMMARY 行数与实测一致（151/420/40/19） |
-| 口径卫生 | 口径卫生 | pass | 全仓（含 `.planning`）`gsd-lite` 0 命中（`git grep` 无输出；仅 `.workbuddy/memory` 忽略目录有旧记录）；README/docs/CHANGELOG/sample README 无 `15001` / `C:\Users` / `D:\Desktop`；旧 `gsd` 仅在迁移语境 |
+| 口径卫生 | 口径卫生 | pass | 全仓（含 `.planning`）旧轻量 skill 名 0 命中（`git grep` 无输出；仅 `.workbuddy/memory` 忽略目录有旧记录）；README/docs/CHANGELOG/sample README 无本机用户名 / 用户目录 / 桌面绝对路径；旧 `gsd` 仅在迁移语境 |
 | 约束：`skill/gsd-*` 实质行为未改；历史 01–05 无本阶段改动；`examples/sample` 仅 README 变 | 约束 | pass | Verifier 以 `git diff` / `git status` 核对；`scripts/install.mjs` 仅帮助文案 1 处（已记入 SUMMARY） |
 | 诚实性：`06-REHEARSAL.md` gap 说明属实；SUMMARY 偏差属实 | 诚实性 | pass | Verifier 实测 `skill_management` / `Skill` 结果与记录一致；数字（行数）修正后一致 |
 

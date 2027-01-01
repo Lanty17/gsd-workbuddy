@@ -11,8 +11,8 @@ gsd 三档（`gsd-min` / `gsd-standard` / `gsd-full`）如何在 WorkBuddy 现�
 | Bash / Node 脚本 | 用（可降级） | min ❌ 不用（无脚本） / standard ✅ `init-check` / `state-check` / `next` / full ✅ 上述 + `config-check` / `coverage` / `verify-collect` / `audit` / `health` / `milestone-close` | 零依赖 `scripts/gsd.mjs`（仅内置模块，Node 18+）；**无 Node 时降级为按字段清单人工核对**，流程不卡死 |
 | WebFetch / WebSearch | 用（按需） | min — / standard 可选（plan 的轻量调研） / full ✅ 调研阶段必用（除非 `config.research: "off"`） | 由 Researcher 子代理查证并带来源；查不到写「未知」，不编造 |
 | automation_update | 不用（仅记录） | min — / standard — / full 可选建议（定时跑 `health` / `audit`） | 核心循环不依赖它；**只写建议，不自动创建**（定时任务属外部动作，需用户明示） |
-| Memory / 项目日志 | 降级（辅助） | min — / standard 收尾建议：向日日志追加一条进展 / full 同左，并写入收尾清单 | 状态文件是唯一权威状态；Memory / 日日志只做背景，不作证据、不进门禁 |
-| present_files / show_widget | 降级（可选） | min — / standard 可选：用 `show_widget` 展示路线图 / 验收表 / full 可选：`health` / 覆盖矩阵 / 验收摘要可视化 | 仅展示层，不产出状态、不强制；默认文本汇报 |
+| Memory / 项目日志 | 降级（辅助） | min — / standard 收尾可选建议：向 `.workbuddy/memory/YYYY-MM-DD.md` 追加一条进展 / full 同左 | 状态文件是唯一权威状态；Memory / 日日志只做背景，不作证据、不进门禁 |
+| present_files / show_widget | 降级（可选） | min — / standard 可选：用 `show_widget` 展示路线图 / 验收表 / full 可选：`health` / 覆盖矩阵 / 验收摘要可视化 | 仅展示层，不产出状态、不强制；默认文本汇报，是否展示由主会话自行决定 |
 | GitHub 连接器 / gh | 用（ship） | min ❌ 不涉及 / standard 可选（Ship 指引：git / `gh` 命令示例，不自动执行） / full ✅ Ship 增强（检测 `git status`、给分支名与 PR 模板，可用 GitHub 连接器建 PR） | 属可选 `ship` 步骤；**不自动 commit / push**；`gh` 与连接器各走各的凭据，互不替代；动作须用户确认后执行 |
 | Task 管理工具 | 降级（内部可选） | min — / standard — / full ✅ 多任务执行时用 `TaskCreate` / `TaskUpdate` / `TaskList` 跟踪 | 仅执行期辅助，会话结束即清；**不进入状态产物**，状态仍落 STATE / SUMMARY |
 | 项目级 skill / 插件打包 | 不用 | min — / standard — / full — | 当前只做用户级目录安装（`~/.workbuddy/skills/gsd-*`）；项目级目录与插件打包留待以后，不写进 skill 行为 |

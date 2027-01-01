@@ -77,12 +77,12 @@ node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--dry-run]
 | `next` | `--root` `--json` | 当前步骤 + 缺失产物 + 下一步建议（full 文案） |
 | `config-check` | `--root` `--json` | 校验 `.planning/config.json`：缺失 exit 0（用默认值）、未知键 warning、非法值 exit 1 |
 | `coverage` | `--root` `--json` | 需求闭环：REQUIREMENTS 每行是否被 PLAN（计划）与 VERIFICATION / UAT（验证）引用 |
-| `verify-collect` | `--root` `--json` | 从 `XX-VERIFICATION.md` 收集 `方式=human` 或 `结果!=pass` 的待确认项 |
-| `audit` | `--root` `--json` | 一致性审计（只读）：根文件 / STATE / 已完成阶段产物齐备性 / 需求闭环 / ROADMAP 对齐 |
+| `verify-collect` | `--root` `--json` | 从 `XX-VERIFICATION.md` 收集待确认项：默认 `方式=human` 或 `结果!=pass`，`config.uat_mode=all` 时列出全部 |
+| `audit` | `--root` `--json` | 一致性审计（只读）：根文件 / STATE / 已完成阶段产物齐备性 / 需求闭环 / ROADMAP 对齐；同时扫 `phases/` 与 `archive/`，缺 VERIFICATION 只 warning（UAT 缺失仍是 problem） |
 | `health` | `--root` `--json` | 只读概览：当前阶段与步骤、产物矩阵、需求统计、config 摘要、MILESTONES 记录数 |
-| `milestone-close` | `--root` `--json` `--archive` `--dry-run` | 里程碑收尾：校验全部阶段完成与需求闭环 → 追加 `MILESTONES.md`；`--archive` 归档 `phases/`；`--dry-run` 只报告 |
+| `milestone-close` | `--root` `--json` `--archive` `--dry-run` | 里程碑收尾：校验全部阶段完成与需求闭环 → 追加 `MILESTONES.md`；`config.archive_on_milestone_close: true` 或 `--archive` 时归档 `phases/`；`--dry-run` 只报告 |
 
-- 通用参数：`--root <dir>`（默认当前目录）、`--json`、`--help`（exit 0）；未知命令 exit 2。`milestone-close` 额外支持 `--archive`、`--dry-run`。
+- 通用参数：`--root <dir>`（默认当前目录）、`--json`、`--help`（exit 0）；未知命令 exit 2。`milestone-close` 额外支持 `--archive`、`--dry-run`；`config.archive_on_milestone_close: true` 时无需 `--archive` 即自动归档。
 - 退出码：`0` 通过 / 可用；`1` 校验发现问题；`2` 用法或环境错误。
 - 零依赖（仅 `node:fs` / `node:path`），需要 Node 18+。
 
@@ -114,7 +114,7 @@ node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--dry-run]
 
 - `XX-RESEARCH.md`：plan 前若 `research != "off"` 需补（或把 `research` 设为 `"off"` 并在 PLAN 注明）。
 - `XX-VALIDATION.md`：`plan_check: true` 时需补 PlanChecker 复核记录（或把 `plan_check` 设为 `false` 并在 PLAN 写明）。
-- `XX-VERIFICATION.md`：需含 `方式`（auto / human）列，`verify-collect` 依赖该列筛选待确认项。
+- `XX-VERIFICATION.md`：建议补（含 `方式` auto / human 列，`verify-collect` 依赖该列筛选待确认项）；缺它时 `audit` 只给 warning（由 `XX-UAT.md` 兜底），不阻断。
 - 界面 / 交互阶段补 `XX-UI-SPEC.md`（`ui_phase: true` 时必需）。
 - 收尾阶段补 `MILESTONES.md`（由 `milestone-close` 生成）与 `.planning/config.json`（可选）。
 
@@ -122,4 +122,5 @@ node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--dry-run]
 
 ## 变更记录
 
+- **1.0.1**（2027-01-01）：修复审计发现的 4 个缺陷——归档后 `audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 同时扫描 `phases/` 与 `archive/`；`verify-collect` 读取 `config.uat_mode`；`milestone-close` 读取 `config.archive_on_milestone_close`；完成阶段缺 `XX-VERIFICATION.md` 降为 warning（UAT 兜底）。同步文档与模板漂移。
 - **1.0.0**（2027-01-01）：初版（全量档：三档体系、9 命令脚本、9 个 config 键、6 个子代理角色、里程碑收尾与归档）。
