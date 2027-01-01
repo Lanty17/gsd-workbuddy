@@ -171,7 +171,7 @@ AskUserQuestion
 
 ### plan
 
-> **助手**：派 Planner 子代理产出 `02-01-PLAN.md`，YAML 头（三档共用 `.planning/` 约定的元信息块，旧 PLAN 无头也兼容）：
+> **助手**：派 Planner 子代理产出 `02-01-PLAN.md`，YAML 头（可选元信息块，`gsd-full` 模板自带，旧 PLAN 无头也兼容）：
 
 ```yaml
 ---
@@ -194,7 +194,7 @@ must_haves: node mtime-check.js . --newer 2027-01-01 --exclude node_modules --fo
 
 ### execute
 
-> **助手**：wave 思路：同波任务互不依赖，把 2 个 Executor 放在**同一条消息**里并行派出；两边完成后主会话汇总改动、写 `02-01-SUMMARY.md`，STATE 步骤 → verify。改动文件：`mtime-check.js`、`README.md`。
+> **助手**：按 PLAN 执行方式，2 个任务互不依赖、文件范围不重叠，把 2 个 Executor 放在**同一条消息**里并行派出（standard 档按依赖与执行方式可选并行派发，无 `wave_parallel` 门禁；wave 分层与 `wave_parallel` 开关属 `gsd-full`，也可按依赖顺序逐任务派 Executor）；两边完成后主会话汇总改动、写 `02-01-SUMMARY.md`，STATE 步骤 → verify。改动文件：`mtime-check.js`、`README.md`。
 
 ### verify
 
@@ -205,7 +205,7 @@ must_haves: node mtime-check.js . --newer 2027-01-01 --exclude node_modules --fo
 | 排除目录生效 | 需求 FLT-01 | auto | pass | `--exclude node_modules` 后不再列出其中文件 |
 | JSON 输出格式 | 需求 FMT-01 | auto | fail | `--format json` 时间字段名是 time，不是约定的 mtime |
 
-> **助手**：有 fail → 回 plan 修，不跳步。UAT 先问已通过的部分，fail 项如实问：
+> **助手**：有 fail → 不口头带过，按三步闭环修（full 档规范；standard 档为回 Plan / Execute 建修复任务并重验）：① 派诊断型 Executor 只读定位根因，结论记入 `02-VERIFICATION.md` 对应项「证据」列 → ② 回 Plan 写 gap-closure 修复计划（只含缺口任务）→ ③ execute 只跑缺口任务，不动已 pass 部分。UAT 先问已通过的部分，fail 项如实问：
 
 ```
 AskUserQuestion #1
@@ -221,7 +221,7 @@ AskUserQuestion #2
   → 用户：不通过
 ```
 
-> **助手**：记录问题 → 回 plan：`02-01-PLAN.md` 加修复任务 3（时间字段名改回 mtime）→ 派 Executor 执行修复 → 重验。Verifier 重跑该项 → pass；UAT 该条重新问：
+> **助手**：记录问题 → 三步闭环：① 诊断 Executor 定根因 → ② 写 gap-closure 修复计划：`02-01-PLAN.md` 加修复任务 3（时间字段名改回 mtime，只含缺口）→ ③ 只跑该缺口任务，派 Executor 执行修复 → 重验。Verifier 重跑该项 → pass；UAT 该条重新问：
 
 ```
 AskUserQuestion
@@ -248,7 +248,7 @@ STATE 最终状态：
 | 当前步骤 | done |
 | 已完成 | 阶段 01、阶段 02 全部四步 + 验收 |
 
-若要继续做新方向，开新里程碑即可（见 [USAGE §换档与升级](docs/USAGE.md#换档与升级)）。
+若要继续做新方向，开新里程碑即可（见 [USAGE §换档与升级](USAGE.md#换档与升级)）。
 
 ---
 
@@ -270,6 +270,6 @@ mtime-check/
 
 接下来读什么：
 
-- 卡住了 / 会话断了 → [USAGE §恢复与换会话](docs/USAGE.md#恢复与换会话)
-- 想加质量门禁（RESEARCH 门禁、PlanChecker 复核、里程碑收尾）→ 换 `gsd-full`，见 [USAGE §换档与升级](docs/USAGE.md#换档与升级)
-- `init-check` / `state-check` / `next` 命令细节 → [USAGE §校验脚本](docs/USAGE.md#校验脚本)
+- 卡住了 / 会话断了 → [USAGE §恢复与换会话](USAGE.md#恢复与换会话)
+- 想加质量门禁（RESEARCH 门禁、PlanChecker 复核、里程碑收尾）→ 换 `gsd-full`，见 [USAGE §换档与升级](USAGE.md#换档与升级)
+- `init-check` / `state-check` / `next` 命令细节 → [USAGE §校验脚本](USAGE.md#校验脚本)

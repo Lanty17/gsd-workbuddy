@@ -19,7 +19,7 @@ references/loop.md        每步的输入/产出/门禁/失败回退 + Ship 指�
 references/subagents.md   子代理规则 + 4 个角色 prompt 模板
 references/state-and-files.md  .planning 结构与字段约定 + 脚本用法
 references/recovery.md    暂停/继续/换会话/故障处理
-`references/caveman.md`  内置 caveman 文风规范（默认启用、无需外部 skill）
+references/caveman.md     内置 caveman 文风规范（默认启用、无需外部 skill）
 templates/                10 个产物模板
 scripts/gsd.mjs           零依赖校验脚本（init-check / state-check / next）
 ```
@@ -49,6 +49,7 @@ node scripts/gsd.mjs next        --root <项目根> --json
 
 ## 变更记录
 
+- **1.0.2**（2027-01-01）：内置 caveman 文风（三档默认、不依赖外部 skill）：先给结论、一句一义、payload 逐字照抄，面向用户的提问与汇报默认短直白话；standard/full 规范见 `references/caveman.md`，min 内嵌精简版；不改 UAT 粒度与 `.planning/` 产物格式；三档版本号统一 1.0.2，standard / full 文件数分别 18 / 24。
 - **1.0.1**（2027-01-01）：版本号随三档统一（行为与文档未变）。
 - **1.0.0**（2027-01-01）：更名 `gsd` → `gsd-standard`（目录、skill 名、触发词同步）；纳入三档体系（`gsd-min` / `gsd-standard` / `gsd-full`，用户只说「gsd」时默认本档）；`SKILL.md` 正文开头补三档体系说明；流程与脚本行为不变。
 - **0.2.0**（2027-01-01）：按真实项目复盘收紧两处——① 子代理从「建议」改为「默认项 + 场景表」：`PLAN` 的「执行方式」必填判定与理由，verify 默认派 Verifier，例外须留痕（PLAN / SUMMARY / VERIFICATION），计划自检 5 → 6 条；② UAT 硬粒度：1 个问题 = 1 条验收项，一次最多 2 条、多条分轮，禁止合并成一句「是否通过」。

@@ -35,7 +35,7 @@ gsd-full/
 │   ├── state-and-files.md         .planning 目录结构与字段约定 + 命令与退出码
 │   ├── config.md                  config.json 9 键：类型、默认值、枚举、缺省即默认规则
 │   ├── components.md              WorkBuddy 全组件适配矩阵（用 / 降级 / 不用 + 三档）
-│   ├── caveman.md              内置 caveman 文风规范（默认启用、无需外部 skill）
+│   ├── caveman.md                 内置 caveman 文风规范（默认启用、无需外部 skill）
 │   └── recovery.md                暂停 / 继续 / 换会话 / milestone 中途恢复 / 故障
 ├── templates/
 │   ├── PROJECT.md                 项目目标、范围、约束、成功标准
@@ -71,7 +71,7 @@ node scripts/gsd.mjs verify-collect  --root <项目根>
 node scripts/gsd.mjs verify-fingerprint --root <项目根>
 node scripts/gsd.mjs audit           --root <项目根>
 node scripts/gsd.mjs health          --root <项目根>
-node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--version <X.Y|X.Y.Z>] [--dry-run]
+node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--version <X.Y|X.Y.Z>] [--allow-open-items] [--dry-run]
 ```
 
 | 命令 | 参数 | 作用 |
@@ -85,9 +85,9 @@ node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--version <
 | `verify-fingerprint` | `--root` `--json` | 生成可粘贴的 VERIFICATION 指纹行（覆盖 SUMMARY 与其「改动文件」），供 audit stale 重查 |
 | `audit` | `--root` `--json` | 一致性审计（只读）：根文件 / STATE / 已完成阶段产物齐备性 / 需求闭环 / ROADMAP 对齐；同时扫 `phases/` 与 `archive/`，缺 VERIFICATION 只 warning（UAT 缺失仍是 problem） |
 | `health` | `--root` `--json` | 只读概览：当前阶段与步骤、产物矩阵、需求统计、config 摘要、MILESTONES 记录数 |
-| `milestone-close` | `--root` `--json` `--archive` `--dry-run` | 里程碑收尾：校验全部阶段完成与需求闭环 → 追加 `MILESTONES.md`；`config.archive_on_milestone_close: true` 或 `--archive` 时归档 `phases/`；`--dry-run` 只报告 |
+| `milestone-close` | `--root` `--json` `--archive` `--version <X.Y\|X.Y.Z>` `--allow-open-items` `--dry-run` | 里程碑收尾：校验全部阶段完成与需求闭环；未决项默认拦截、`--allow-open-items` 放行 → 追加 `MILESTONES.md`；`config.archive_on_milestone_close: true` 或 `--archive` 时归档 `phases/`；`--version` 版本化归档目录，归档排除哨兵目录；`--dry-run` 只报告 |
 
-- 通用参数：`--root <dir>`（默认当前目录）、`--json`、`--help`（exit 0）；未知命令 exit 2。`milestone-close` 额外支持 `--archive`、`--dry-run`；`config.archive_on_milestone_close: true` 时无需 `--archive` 即自动归档。
+- 通用参数：`--root <dir>`（默认当前目录）、`--json`、`--help`（exit 0）；未知命令 exit 2。`milestone-close` 额外支持 `--archive`、`--version <X.Y|X.Y.Z>`、`--allow-open-items`、`--dry-run`；未决项默认拦截、`--allow-open-items` 放行；`--version` 版本化归档目录、归档排除哨兵目录；`config.archive_on_milestone_close: true` 时无需 `--archive` 即自动归档。
 - 退出码：`0` 通过 / 可用；`1` 校验发现问题；`2` 用法或环境错误。
 - 零依赖（仅 `node:fs` / `node:path`），需要 Node 18+。
 
@@ -113,7 +113,7 @@ node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--version <
 
 - `gsd-min`：极简版，单文件、无脚本，只保留四步循环与逐条验收（步骤枚举与标准档相同 `discuss | plan | execute | verify | ship | done`，不强制子代理）。
 - `gsd-standard`：标准版，核心循环 + 子代理默认开 + UAT 逐条 + `init-check` / `state-check` / `next` 三命令。
-- `gsd-full`（本档）：在标准版之上增加 RESEARCH 门禁、PlanChecker 复核（`XX-VALIDATION.md`）、wave 并行执行、覆盖感知验收、`config.json`、里程碑收尾（`MILESTONES.md` + 可选归档）与 9 命令脚本。步骤枚举多一个 `milestone`。
+- `gsd-full`（本档）：在标准版之上增加 RESEARCH 门禁、PlanChecker 复核（`XX-VALIDATION.md`）、wave 并行执行、覆盖感知验收、`config.json`、里程碑收尾（`MILESTONES.md` + 可选归档）与 10 命令脚本。步骤枚举多一个 `milestone`。
 
 从 `gsd-min` / `gsd-standard` 升级到 `gsd-full`（或直接换档）：装好本档后在同一项目里继续，按 `next` 提示补齐 full 要求的产物即可：
 
@@ -127,5 +127,6 @@ node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--version <
 
 ## 变更记录
 
+- **1.0.2**（2027-01-01）：内置 caveman 文风（三档默认、不依赖外部 skill）：先给结论、一句一义、payload 逐字照抄，面向用户的提问与汇报默认短直白话；standard/full 规范见 `references/caveman.md`，min 内嵌精简版；不改 UAT 粒度与 `.planning/` 产物格式；三档版本号统一 1.0.2，standard / full 文件数分别 18 / 24（full 10 命令脚本）。
 - **1.0.1**（2027-01-01）：修复审计发现的 4 个缺陷——归档后 `audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 同时扫描 `phases/` 与 `archive/`；`verify-collect` 读取 `config.uat_mode`；`milestone-close` 读取 `config.archive_on_milestone_close`；完成阶段缺 `XX-VERIFICATION.md` 降为 warning（UAT 兜底）。同步文档与模板漂移。
 - **1.0.0**（2027-01-01）：初版（全量档：三档体系、9 命令脚本、9 个 config 键、6 个子代理角色、里程碑收尾与归档）。

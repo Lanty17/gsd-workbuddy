@@ -29,12 +29,12 @@
 
 | 维度 | `gsd-min`（极简） | `gsd-standard`（标准） | `gsd-full`（全量） |
 |---|---|---|---|
-| 文件数 | 1（`SKILL.md`，219 行） | 17 | 23 |
+| 文件数 | 1（`SKILL.md`，219 行） | 18 | 24 |
 | 流程 | 初始化 → discuss → plan → execute → verify（四步循环） | 同左 + 可选 ship | 同左 + 可选 ship + `milestone` |
-| references / templates | 无（最小骨架内嵌） | references ×4 / templates ×10 | references ×6 / templates ×14 |
+| references / templates | 无（最小骨架内嵌） | references ×5 / templates ×10 | references ×7 / templates ×14 |
 | 子代理 | 不强制（主会话默认，任务大可自派） | 默认开（Researcher / Planner / Executor / Verifier，例外留痕） | 全角色（+ PlanChecker / Auditor）+ wave 并行 + 后台可选 |
 | 门禁与验收 | 计划 4 条内嵌自检；UAT 逐条（1 问 = 1 条） | 6 条自检；Verifier 默认 + UAT 逐条 | RESEARCH 门禁 + PlanChecker 复核（`XX-VALIDATION.md`）+ 10 条自检 + 覆盖感知验收（只问 `human` / 非 pass 项） |
-| 脚本 | 无 | 3 命令：`init-check` / `state-check` / `next` | 9 命令：上述 3 个 + `config-check` / `coverage` / `verify-collect` / `verify-fingerprint` / `audit` / `health` / `milestone-close` |
+| 脚本 | 无 | 3 命令：`init-check` / `state-check` / `next` | 10 命令：上述 3 个 + `config-check` / `coverage` / `verify-collect` / `verify-fingerprint` / `audit` / `health` / `milestone-close` |
 | config.json | 无 | 无 | 支持（`.planning/config.json`，9 个键，缺省即默认） |
 | 里程碑收尾 | 无 | 无 | `milestone-close` + `MILESTONES.md` + 版本化归档（哨兵排除、未决项拦截，详见 [USAGE §校验脚本](docs/USAGE.md#校验脚本)） |
 | 适用场景 | 小项目、原型、快速迭代、无 Node 常驻环境 | 常规项目、需要子代理与结构化校验 | 长周期、多阶段、需要质量门禁与一致性审计 |
@@ -47,13 +47,13 @@ skill/gsd-min/            极简档（1 个文件）
 skill/gsd-standard/       标准档（18 个文件）
   SKILL.md                薄编排入口：流程路由 + 核心原则 + 纪律
   README.md               安装 / 目录 / 命令 / 变更记录
-  references/             loop.md / subagents.md / state-and-files.md / recovery.md（×4）
+  references/             loop.md / subagents.md / state-and-files.md / recovery.md / caveman.md（×5）
   templates/              10 个 .planning 产物模板
   scripts/gsd.mjs         零依赖校验脚本（3 命令）
 skill/gsd-full/           全量档（24 个文件）
   SKILL.md                薄编排入口：流程路由 + full 门禁 + config 摘要 + 10 命令
   README.md               安装 / 目录 / 命令 / 关系 / 变更记录
-  references/             loop / subagents / state-and-files / config / components / recovery（×6）
+  references/             loop / subagents / state-and-files / config / components / recovery / caveman（×7）
   templates/              14 个模板（根四件套 + 阶段 8 个 + config.json + MILESTONES.md）
   scripts/gsd.mjs         零依赖校验脚本（10 命令）
 scripts/install.mjs       安装脚本：把三档复制到 ~/.workbuddy/skills/gsd-<tier>（支持 dry-run / 清理旧安装）
@@ -107,7 +107,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.workbuddy\skills" | Out-N
 用 gsd-standard 开个项目              # 标准档（显式）
 用 gsd 按流程做 <你的需求>            # 只说「gsd」→ 默认走标准档
 用 gsd-full 规划这个多阶段项目        # 全量档：质量门禁 + 里程碑
-用 gsd-standard 继续                  # 恢复到 .planning/STATE.md 记录的步骤
+用 gsd-standard 继续                  # 从 .planning/STATE.md 记录的步骤接着做
 ```
 
 第一次用？跟一遍 [docs/TUTORIAL.md](docs/TUTORIAL.md) 的对话案例，从初始化到第二次循环结束。

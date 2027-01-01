@@ -22,6 +22,7 @@
 - [安装](#安装)
 - 🎬 全流程对话案例：[docs/TUTORIAL.md](TUTORIAL.md)（gsd-standard 完整对话记录，两个阶段循环）
 - [核心循环五步](#核心循环五步)
+- [闭环与中断保护](#闭环与中断保护)
 - [.planning/ 约定](#planning-约定)
 - [校验脚本](#校验脚本)
 - [UAT 硬规则](#uat-硬规则)
@@ -60,6 +61,18 @@ node scripts/install.mjs --profile all --cleanup-legacy   # 顺带删除旧版 g
 
 每完成一步立即更新 `STATE.md`；流程为 `discuss → plan → execute → verify →（ship）→ 下一阶段`；full 档另有 `milestone` 步（里程碑收尾，见 [config.json（full）](#configjsonfull)）。
 
+## 闭环与中断保护
+
+以下为 Phase 11/12 新增的闭环与中断保护机制，按各条标注的档位执行。
+
+- **① VERIFICATION 内容指纹与 `audit` stale 重查**（full）：`verify-fingerprint` 生成 VERIFICATION 指纹行（覆盖 `XX-NN-SUMMARY.md` 与其「改动文件」所列文件），Verifier 结束时把整行粘进 `XX-VERIFICATION.md`；`audit` / `verify-collect` 据此重查 stale（无指纹时按 SUMMARY mtime 兜底）。验收后改 SUMMARY 或覆盖文件会报 stale → 重跑 `verify-fingerprint` 更新指纹，或重跑 Verifier 重验并重做 UAT。
+- **② 重 plan 拦截**（std / full；`next` warning 属 full）：目标阶段在 `ROADMAP.md` 已标「完成」→ **禁止重 plan**。确要重做，三个条件缺一不可：用户对话明示 + 决定与原因记入 `STATE.md`「关键决策」+ `ROADMAP.md` 该阶段状态回退「进行中」；旧产物（PLAN / VALIDATION / SUMMARY / VERIFICATION / UAT）不删，新 plan 编号续接（`XX-02-PLAN.md`…）。
+- **③ execute 断点恢复**（full）：进入 execute 先逐个 plan 核对阶段目录——`XX-NN-SUMMARY.md` 已存在即视为已完成、跳过不重派；有改动（文件已改 / Executor 已跑）但缺 SUMMARY → **safe-resume 三选项门**：a 补写 SUMMARY 后跳过 / b 重派 Executor 续做 / c 回滚重做，三选一须用户明示并记入 `STATE.md`「关键决策」。
+- **④ verify 失败三步闭环**（full；standard 仍为回 Plan / Execute 建修复任务并重验）：`XX-VERIFICATION.md` 出现 `fail` / `gap`，或 UAT 有「不通过」→ ① 派诊断型 **Executor** 只读定位根因，结论记入 VERIFICATION 对应项「证据」列 → ② 回 Plan 写 gap-closure 修复计划（编号续 `XX-02-PLAN.md`，只含缺口任务，照常过自检）→ ③ execute 只跑缺口任务（`--gaps-only` 语义，不动已 pass 部分）→ 重跑 Verifier 重验并重新问该条，直到全 pass。
+- **⑤ UAT 断点续问**（full；standard 沿用 1 问 = 1 条与逐行记录）：`XX-UAT.md` 逐行记录即断点载体——会话中断后先读已有行，跳过已 pass 项，从第一条未完成（无结果或「不通过」）项继续逐条问，**1 问 = 1 条、一次最多 2 条不变**；失败记录保留不删改。
+- **⑥ 阶段作废**（full）：用户明示作废某阶段时**非破坏性**处理——`ROADMAP.md` 状态回退「进行中」并注明作废、`REQUIREMENTS.md` 对应需求回退状态、`STATE.md`「关键决策」留痕；**不删任何产物**（可在 SUMMARY 顶部加「已作废」标注），**不做 git 回滚 / 删文件**；重做走正常 discuss → plan 循环，校验用 `audit` / `state-check` / `next` 对齐。
+- **⑦ PLAN YAML 元信息头与 VALIDATION「测试映射」**（full；full 档 PlanChecker 复核产物）：PLAN 头部 YAML 元信息块含 `phase` / `plan_no` / `waves` / `depends` / `files` / `requirements` / `must_haves`（可断言验收项；旧 PLAN 无头兼容）；`XX-VALIDATION.md` 的「测试映射」小节逐条把 PLAN 验收项映射到验证方式（`auto` 给可运行命令，`human` 写观察对象），不得缺漏。
+
 ## .planning/ 约定
 
 ```
@@ -87,7 +100,7 @@ node scripts/install.mjs --profile all --cleanup-legacy   # 顺带删除旧版 g
 
 ## 校验脚本
 
-零依赖（仅 `node:fs` / `node:path`，Node 18+），standard 3 命令、full 10 命令（含前 3 个）。通用调用：`node scripts/gsd.mjs <command> --root <项目根> [--json]`；`--root` 默认当前目录；`milestone-close` 另支持 `--archive` / `--dry-run`。退出码：`0` 通过 / `1` 校验发现问题 / `2` 用法或环境错误（未知命令、缺 `.planning/`）。`next` 只读不改文件。无 Node 时按 `references/state-and-files.md` 字段清单人工核对，流程不卡死。
+零依赖（仅 `node:fs` / `node:path`，Node 18+），standard 3 命令、full 10 命令（含前 3 个）。通用调用：`node scripts/gsd.mjs <command> --root <项目根> [--json]`；`--root` 默认当前目录；`milestone-close` 另支持 `--archive` / `--dry-run` / `--version <X.Y|X.Y.Z>`（版本化归档目录 `.planning/archive/milestone-v<X.Y>/`，MILESTONES 记录加「- 版本：v<X.Y>」）/ `--allow-open-items`（未决项非空时降为提醒放行）。退出码：`0` 通过 / `1` 校验发现问题 / `2` 用法或环境错误（未知命令、缺 `.planning/`）。`next` 只读不改文件。无 Node 时按 `references/state-and-files.md` 字段清单人工核对，流程不卡死。
 
 | 命令 | 档 | 作用 |
 |---|---|---|
@@ -97,10 +110,10 @@ node scripts/install.mjs --profile all --cleanup-legacy   # 顺带删除旧版 g
 | `config-check` | full | 校验 `config.json`（缺失 = 全默认值，exit 0） |
 | `coverage` | full | 需求闭环追踪：每条需求是否被 PLAN 引用、被 VERIFICATION / UAT 验证 |
 | `verify-collect` | full | 按 `uat_mode` 收集待用户确认的验收项清单 |
-| `verify-fingerprint` | full | 生成 VERIFICATION 指纹行（覆盖 SUMMARY 与其「改动文件」）；audit 据此重查 stale |
-| `audit` | full | 一致性审计（只读）；缺 `XX-VERIFICATION.md` 只 warning，由 UAT 兜底 |
+| `verify-fingerprint` | full | 生成 VERIFICATION 指纹行（覆盖 SUMMARY 与其「改动文件」）；Verifier 把整行粘进 VERIFICATION，`audit` 据此重查 stale（无指纹按 SUMMARY mtime 兜底） |
+| `audit` | full | 一致性审计（只读）；缺 `XX-VERIFICATION.md` 只 warning，由 UAT 兜底；指纹 stale 记 problem |
 | `health` | full | 只读概览：当前状态 / 阶段产物矩阵 / 需求统计 / config 摘要 |
-| `milestone-close` | full | 里程碑收尾：校验全完成后写 `MILESTONES.md`；归档由 config 或 `--archive` 触发（`--version` 可版本化目录），有未决项默认拦截，exit 1 时不写盘 |
+| `milestone-close` | full | 里程碑收尾：校验全完成后写 `MILESTONES.md`；归档由 config 或 `--archive` 触发（`--version` 可版本化目录）；未决项（STATE「未决问题」/ SUMMARY「遗留问题」）非空默认拦截，`--allow-open-items` 放行；哨兵目录（`999.*` / `0-*`）排除在归档外，exit 1 时不写盘 |
 
 ## UAT 硬规则
 
@@ -112,6 +125,7 @@ node scripts/install.mjs --profile all --cleanup-legacy   # 顺带删除旧版 g
 
 - **暂停**：把交接信息写进 `STATE.md`（当前步骤、下一步、未决问题、进行中任务）。
 - **继续（新会话）**：说「用 gsd-standard 继续」→ 读 `STATE.md` → `ROADMAP.md` → 当前阶段产物 → 跑 `state-check` / `next` 核对 → 接着做当前步骤。
+- **中断保护**：重进 `execute` 先按 [闭环与中断保护](#闭环与中断保护) ③做断点恢复核对（SUMMARY 存在即跳过，有改动缺 SUMMARY 走 safe-resume 三选项门）；重进 `verify` 按⑤从 `XX-UAT.md` 第一条未完成项断点续问（1 问 = 1 条不变）。
 - `.planning/` 是唯一事实来源，不依赖聊天记录。
 
 ## 换档与升级
@@ -152,7 +166,10 @@ node scripts/install.mjs --profile all --cleanup-legacy   # 顺带删除旧版 g
 | `config-check` exit 1 | 按 problems 改 JSON，或直接删除 `config.json` 回全部默认值 |
 | `verify-collect` exit 1 | 补 `XX-VERIFICATION.md`（五列表头一字不改）后重跑 |
 | `audit` / `milestone-close` exit 1 | 按输出补产物、闭环需求；exit 1 时不写盘是正确行为 |
-| 验收失败 | 回 `plan` 建修复任务或 `execute` 直接修 → 重验；失败记录保留不删改 |
+| `audit` 报 stale（full） | 验收后 SUMMARY 或指纹覆盖文件被改 → 重跑 `verify-fingerprint` 更新 VERIFICATION 指纹行，或重跑 Verifier 重验并重做 UAT（见「闭环与中断保护」①） |
+| `next` 提示已完成阶段重 plan 拦截（std / full） | ROADMAP 已标「完成」禁止重 plan；确要重做须用户明示 + STATE「关键决策」留痕 + ROADMAP 回退「进行中」，旧产物不删、新 plan 编号续接（见「闭环与中断保护」②） |
+| `milestone-close` 因未决项拦截（full） | 清理 STATE「未决问题」/ SUMMARY「遗留问题」后重跑；确认可带未决项收尾则加 `--allow-open-items` 放行 |
+| 验收失败 | 回 `plan` 建修复任务或 `execute` 直接修 → 重验；失败记录保留不删改；full 档按「闭环与中断保护」④三步闭环（诊断 → gap-closure 计划 → 只跑缺口） |
 | 无 Node 18+ | 按 `references/state-and-files.md` 字段清单人工核对，流程不卡死 |
 | 中文乱码 / 工作目录不对 | 一律带 `--root <项目根>`；乱码用 `--json` 或 `chcp 65001` 重试 |
 
