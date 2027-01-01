@@ -16,6 +16,7 @@
 - 三个阶段的验收全部通过（`01/02/03-UAT.md`）；ROADMAP 三阶段=完成；REQUIREMENTS 全部 6 条=完成
 - [x] 补测（用户要求）：`skill_management` 已安装技能列表含 `gsd`；`Skill` 工具按名加载 `gsd` 成功；子代理技能列表可见 `gsd`；路由脚本空目录 → 初始化建议、`examples/sample` → 阶段 02 discuss
 - [x] 复盘修订 skill 0.2.0（2027-01-01）：按机器翻译项目实测反馈强化——子代理默认开（PLAN 执行方式必填 + verify 默认派 Verifier + 例外留痕，自检 5→6 条）；UAT 硬粒度（1 问 = 1 条验收项，一次最多 2 条）；源码与 `~/.workbuddy/skills/gsd/` 同步
+- [x] Ship（2027-01-01）：开源发布到 GitHub `https://github.com/Lanty17/gsd-workbuddy`（public，MIT，main 分支）；发布前脱敏本机路径、加 LICENSE / .gitignore / .gitattributes、提交邮箱用 GitHub noreply、README 补英文简介
 
 ## 下一步
 - 用户新会话按 `docs/USAGE.md` §10「新会话验证清单」确认 `gsd` skill 可加载并可触发（5 条）
