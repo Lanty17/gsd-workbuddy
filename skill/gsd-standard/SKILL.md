@@ -83,4 +83,5 @@ node scripts/gsd.mjs next        [--root <项目根>] [--json]
 - **子代理默认开**：PLAN 的「执行方式」必须判定并写理由；阶段 verify 自检默认派 Verifier 子代理；不派的例外要写进产物（规则见 `references/subagents.md`）
 - **UAT 粒度**：一个 `AskUserQuestion` 问题只对应一条验收项，一次最多问 2 条，多条分轮；禁止把多条验收项合成一句「是否验收通过」
 - **内置 caveman 文风**：提问与面向用户的汇报默认先给结论、一句一义、payload 逐字照抄，细则见 `references/caveman.md`
+- **阶段收尾建议清上下文**：每阶段 verify 全过收尾时，主动建议用户 `/clear` 或新开会话，再说「gsd-standard 继续」恢复（STATE 十几秒接上）；主会话历史越厚，每请求的上下文开销越大，不要在一个会话里连跑多个阶段
 - 默认中文输出；文件名与字段名沿用本 skill 约定，不改名

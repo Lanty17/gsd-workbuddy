@@ -80,7 +80,7 @@ Phase XX: discuss → plan → execute → verify →（可选 ship）→ 下一
    - 禁止把多条验收项合成一句「是否验收通过」；禁止用总结性问句代替逐条确认
 4. 写 `XX-UAT.md`（模板 `templates/UAT.md`）：**每条验收项占一行**（与提问一一对应），结果 `pass` 或问题描述。
 5. 有失败项：记录问题 → 回 Plan / Execute 修 → 重新验收，直到通过。
-6. 全部通过：`ROADMAP.md` 阶段状态改为「完成」；`REQUIREMENTS.md` 中已交付的需求置「完成」；`STATE.md` 当前阶段改为下一阶段、步骤 `discuss`（若无下一阶段则步骤 `done`）。
+6. 全部通过：`ROADMAP.md` 阶段状态改为「完成」；`REQUIREMENTS.md` 中已交付的需求置「完成」；`STATE.md` 当前阶段改为下一阶段、步骤 `discuss`（若无下一阶段则步骤 `done`）。收尾后**主动建议用户 `/clear` 或新开会话**（恢复口令：「gsd-standard 继续」），不在同一会话连跑多个阶段——主会话历史越厚，每请求的上下文开销越大。
 
 ## 5. Ship（可选）
 
