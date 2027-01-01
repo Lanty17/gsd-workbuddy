@@ -53,7 +53,7 @@ visibility: "public"
 | `plan` | 可选轻量 RESEARCH → 拆任务写 `XX-01-PLAN.md` → 判定执行方式（默认派子代理）→ 过 6 条计划自检 → `STATE` 置 `execute` |
 | `execute` | 按 PLAN 的「执行方式」执行（可并行 / 大任务派子代理，例外写理由）→ 写 `XX-01-SUMMARY.md` → `STATE` 置 `verify` |
 | `verify` | 默认派 Verifier 子代理写 `XX-VERIFICATION.md` 自检 → 用 `AskUserQuestion` 逐条验收：**1 问 = 1 条验收项，一次最多 2 问，禁止合并** → 写 `XX-UAT.md`；全过则更新 `ROADMAP.md` 并进入下一阶段，否则回 Plan / Execute 修 |
-| `ship` | 可选：按 `loop.md` 的 Ship 指引给出 git / PR 操作（不自动执行）→ 阶段归档 |
+| `ship` | 可选：按 `loop.md` 的 Ship 指引给出 git / PR 建议（不自动执行、无归档步骤——归档属 full 档 milestone 能力） |
 | `done` | 全部阶段完成；可按需给 Ship 指引或总结 |
 
 ## 脚本（校验三件套）

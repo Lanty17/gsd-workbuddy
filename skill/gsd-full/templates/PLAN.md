@@ -1,3 +1,15 @@
+---
+phase: XX
+plan_no: 01
+waves: <数量，如 1>
+depends: <无 | 任务 N 清单（阶段内）>
+files: <涉及文件清单>
+requirements: <相关 REQ-ID 清单，如 GAP-08、域-01>
+must_haves: <可断言的验收项，如「node tests/smoke.mjs exit 0 且总数 ≥195」>
+---
+
+<!-- 头部 YAML 为元信息块（phase / plan_no / waves / depends / files / requirements / must_haves，must_haves 必须可断言），正文任务结构不变；旧 PLAN 无头兼容（无 frontmatter 不报错）。 -->
+
 # Phase XX 计划
 
 <!-- 每个任务必须有可验证的验收方式；依赖写清；可并行的标注；写完过 10 条自检（6 基础 + 4 full，含执行方式判定） -->

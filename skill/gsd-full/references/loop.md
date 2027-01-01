@@ -61,24 +61,26 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
    - [ ] 9 风险与回滚：列出主要风险、应对与回滚方式（改坏了怎么退）
    - [ ] 10 验证策略：区分 `auto`（可自动验证：命令 / 脚本 / 检查）与 `human`（需用户判断），并在 PLAN 中写明每条验收属于哪类
 4. **PlanChecker 复核（`config.plan_check`，默认 `true`）**：
-   - `plan_check: true` → 派 **PlanChecker** 子代理（只读，prompt 见 `subagents.md`）复核 PLAN 与 CONTEXT / REQUIREMENTS / RESEARCH，主会话写 `phases/XX-<slug>/XX-VALIDATION.md`（模板 `../templates/VALIDATION.md`）。结构：轮次 / 复核人 / 检查项 / 问题（阻塞 / 建议）/ 修订 / 结论（`pass | fail`）。
+   - `plan_check: true` → 派 **PlanChecker** 子代理（只读，prompt 见 `subagents.md`）复核 PLAN 与 CONTEXT / REQUIREMENTS / RESEARCH，主会话写 `phases/XX-<slug>/XX-VALIDATION.md`（模板 `../templates/VALIDATION.md`）。结构：轮次 / 复核人 / 检查项 / 问题（阻塞 / 建议）/ 修订 / 结论（`pass | fail`）+ 测试映射（每条验收 ↔ 验证方式，见模板）。
    - 轮次 `1..plan_check_rounds`（默认 2，允许 0–5；`plan_check_rounds: 0` 视为仅复核 1 次）。每轮记录检查项、问题、修订、结论。
    - 结论 `fail` → 按问题修订 PLAN → 下一轮复核；轮数用尽仍 `fail` → **停下**，把阻塞问题与候选方案交用户，**不进 execute**。
    - `plan_check: false`（或 `plan_check_rounds: 0` 且已复核过 1 次）→ 主会话执行 10 条自检并在 `XX-VALIDATION.md` 写「PlanChecker 已关闭（config.plan_check=false）」+ 理由 + 自检结论；不派 PlanChecker；同一理由在 PLAN / SUMMARY 的「执行方式」或备注里一并注明。
 5. 自检不过 → 改计划再检查；通过且 VALIDATION 结论为 `pass`（或已关闭并写明）→ 更新 `STATE.md`：步骤 → `execute`。
+6. **重 plan 门禁**：目标阶段在 `ROADMAP.md` 已标「完成」→ **禁止重 plan**（`next` 会给拦截 warning）。确要重做，放行条件缺一不可：用户对话明示（等价原版 `--force`）+ 把决定与原因记入 STATE「关键决策」+ ROADMAP 该阶段状态回退「进行中」；旧产物（PLAN / VALIDATION / SUMMARY / VERIFICATION / UAT）不删，新 plan 编号续接（`XX-02-PLAN.md`…）。
 
-门禁：10 条自检全部打勾 + `XX-VALIDATION.md` 结论 `pass`（或 `plan_check: false` 并写明理由）。
+门禁：10 条自检全部打勾 + `XX-VALIDATION.md` 结论 `pass`（或 `plan_check: false` 并写明理由）；ROADMAP 已标「完成」的阶段禁止擅自重 plan（须先过第 6 条重 plan 门禁）。
 
 ## 3. Execute（执行）
 
-1. **分波（wave）**：按 PLAN 的依赖关系分层——无依赖的同一层为一波，有依赖的等前一波完成后再派。
-2. **并行执行**：`config.wave_parallel: true`（默认）且同一波 ≥2 个任务、各任务文件范围不重叠 → 在**同一条消息**里并行派多个 **Executor**（prompt 写明「只改这些文件」，模板见 `subagents.md`）。长任务可加 `run_in_background: true`，用 `TaskOutput` 读结果。
-3. **单任务 / 串行**：单任务大（≥3 文件或 ≥15 分钟）或不可并行时，逐个派 **Executor**；`wave_parallel: false` 时全部串行。
-4. **例外（主会话自做）**：`config.subagents: false`、资源独占（如单 GPU 训练）、需要连续上下文调试等 → 主会话直接做，并在对应 `XX-01-SUMMARY.md` 的「子代理」一栏写明例外理由。
-5. **每波收尾**：主会话核对子代理返回——验收是否满足、有无范围外改动、有没有写 `.planning/`（子代理不得写）；确认后更新 `STATE.md`「已完成」，再派下一波。
-6. **commit 建议**：`config.commit: "suggest"`（默认）→ 在每个 `XX-01-SUMMARY.md` 给出建议 commit message（不自动执行）；`"never"` → 不提 commit。
-7. **写 SUMMARY**：每个 plan 一份 `XX-01-SUMMARY.md`（模板 `../templates/SUMMARY.md`）：完成时间、改动文件、子代理（角色 × 任务 / 例外理由）、wave、结果、验收实测、遗留问题、建议 commit message（`commit: "suggest"` 时）。多 plan 时 `XX-02-SUMMARY.md` …
-8. 全部任务完成（或确认阻塞）后更新 `STATE.md`：步骤 → `verify`。
+1. **断点恢复（进入 execute 先核对）**：逐个 plan 核对阶段目录——`XX-NN-SUMMARY.md` 已存在 → 该 plan **视为已完成**，跳过不重派；有改动（文件已改 / Executor 已跑）但缺 SUMMARY → **safe-resume 三选项门**：a 补写 SUMMARY 后跳过 / b 重派 Executor 续做 / c 回滚重做，三选一必须用户明示，并把选择记入 STATE「关键决策」。
+2. **分波（wave）**：按 PLAN 的依赖关系分层——无依赖的同一层为一波，有依赖的等前一波完成后再派。
+3. **并行执行**：`config.wave_parallel: true`（默认）且同一波 ≥2 个任务、各任务文件范围不重叠 → 在**同一条消息**里并行派多个 **Executor**（prompt 写明「只改这些文件」，模板见 `subagents.md`）。长任务可加 `run_in_background: true`，用 `TaskOutput` 读结果。
+4. **单任务 / 串行**：单任务大（≥3 文件或 ≥15 分钟）或不可并行时，逐个派 **Executor**；`wave_parallel: false` 时全部串行。
+5. **例外（主会话自做）**：`config.subagents: false`、资源独占（如单 GPU 训练）、需要连续上下文调试等 → 主会话直接做，并在对应 `XX-01-SUMMARY.md` 的「子代理」一栏写明例外理由。
+6. **每波收尾**：主会话核对子代理返回——验收是否满足、有无范围外改动、有没有写 `.planning/`（子代理不得写）；确认后更新 `STATE.md`「已完成」，再派下一波。
+7. **commit 建议**：`config.commit: "suggest"`（默认）→ 在每个 `XX-01-SUMMARY.md` 给出建议 commit message（不自动执行）；`"never"` → 不提 commit。
+8. **写 SUMMARY**：每个 plan 一份 `XX-01-SUMMARY.md`（模板 `../templates/SUMMARY.md`）：完成时间、改动文件、子代理（角色 × 任务 / 例外理由）、wave、结果、验收实测、遗留问题、建议 commit message（`commit: "suggest"` 时）。多 plan 时 `XX-02-SUMMARY.md` …
+9. 全部任务完成（或确认阻塞）后更新 `STATE.md`：步骤 → `verify`。
 
 纪律：不擅自 `git commit` / `git push`；任务失败不硬编，记录现象后停下或回退修。
 
@@ -90,7 +92,11 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
    - 涉及的 `REQUIREMENTS.md` 编号是否被交付
    - 例外：本阶段改动 <2 个文件且无测试时，可主会话自查，并在 VERIFICATION 写明例外理由。
    - 表头固定为：`| 核查项 | 类型 | 方式 | 结果 | 证据 |`；`类型 = 验收标准 / 需求 / 决策`，`方式 = auto | human`，`结果 = pass | fail | gap`，`证据 = 命令输出或 文件路径:行号`。`auto` = 可由命令 / 脚本自动验证；`human` = 需用户主观判断。
-2. **有 `fail` / `gap`** → 回 Plan / Execute 建修复任务并执行 → 重新验证（重跑 Verifier 或更新 VERIFICATION）；不要带着 fail 进 UAT 结论。
+2. **有 `fail` / `gap` → 固定三步闭环**（不许口头带过）：
+   - ① **诊断**：派诊断型 **Executor** 子代理定位根因（prompt 用 `subagents.md` Executor 模板加诊断约束：只读不改码，只输出根因与证据），结论记入 `XX-VERIFICATION.md` 对应核查项的「证据」列；
+   - ② **修复计划**：回 Plan 写 gap-closure 修复计划，编号续 `XX-02-PLAN.md`（只含缺口任务，照常过 10 条自检）；
+   - ③ **执行缺口**：execute 只跑缺口任务（即 `--gaps-only` 语义：只执行 `XX-02-PLAN.md` 中的缺口任务，不动已 pass 部分；纯执行纪律，不加脚本参数、不加 config 键）→ 重跑 Verifier 重新验证。
+   - 不要带着 fail / gap 进 UAT 结论。
 3. **收集待确认项**：运行 `node scripts/gsd.mjs verify-collect --root <项目根>`，得到待用户确认的编号清单。脚本读取 `config.uat_mode`：`coverage-aware`（默认）只筛出 `方式=human` 或 `结果!=pass` 的项，`all` 时列出全部核查项（文本输出只列检查项 / 总计；`--json` 的 `info.uatMode` 为当前 `uat_mode`）；文件缺失 / 表头不符会 exit 1。
 4. **按 `config.uat_mode` 决定问什么**（默认 `coverage-aware`）：
    - `coverage-aware` → 只把 `方式=human` 或 `结果!=pass` 的项交用户确认（`auto` 且 `pass` 的项直接采信 VERIFICATION 证据，不再逐条问）。
@@ -100,8 +106,9 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
    - **一次最多 2 条**；超过 2 条就分多轮问完，全部问完再写 UAT 结论。
    - **禁止**把多条验收项合并成一句「是否验收通过」；禁止用总结性问句代替逐条确认。
    - `header` ≤12 字短标签；选项给「通过 / 不通过」（补充说明走 Other）。
-6. **写 `XX-UAT.md`**（模板 `../templates/UAT.md`）：**每条验收项占一行**（与提问一一对应），结果 `pass` 或问题描述；可加备注（如覆盖感知跳过的项）。
-7. **有「不通过」**：记录问题 → 回 Plan / Execute 修 → 重新验证 + 重新确认该条，直到通过。
+   - **断点续问**：`XX-UAT.md` 逐行记录即断点载体——会话中断后重进 UAT，先读已有行，跳过已 pass 项，从第一条未完成（无结果或「不通过」）的项继续逐条问（1 问 = 1 条不变）。
+6. **写 `XX-UAT.md`**（模板 `../templates/UAT.md`）：**每条验收项占一行**（与提问一一对应），结果 `pass` 或问题描述；可加备注（如覆盖感知跳过的项）。每问完一条立即写一行（逐行即断点，中断后按上条续问）。
+7. **有「不通过」**：按第 2 步三步闭环修复（① 诊断 → ② gap-closure 修复计划 → ③ 只跑缺口）→ 重新验证 + 重新确认该条，直到通过。
 8. **全部通过后**：
    - `ROADMAP.md` 本阶段状态改「完成」；`REQUIREMENTS.md` 中已交付需求置「完成」。
    - 还有下一阶段 → `STATE.md` 当前阶段改为下一阶段、步骤 `discuss`。
@@ -155,9 +162,10 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
 | `audit` exit 1 | 按 problems 列表逐项修：补阶段产物（缺 `XX-UAT.md` 才是 problem；缺 `XX-VERIFICATION.md` 只 warning，不阻断）、修需求状态、把阶段状态改对、修 VERIFICATION 的 fail 项；修完重跑至 exit 0 |
 | `milestone-close` exit 1 | 阶段未全完成或需求未全终态（完成 / 取消）→ 回对应阶段补验收 / 改状态；exit 2 查参数与路径；`--dry-run` 先看差异 |
 | Executor 失败 / 超时 | 缩小任务重派，或主会话接手；边界外改动回滚（不保留越界改动）；在 SUMMARY 记录原因 |
+| 会话中断后重进 execute | 先核对阶段目录：`XX-NN-SUMMARY.md` 已存在 → 该 plan 视为已完成，跳过不重派；有改动但缺 SUMMARY → safe-resume 三选项门（补写 SUMMARY / 重派 Executor / 回滚重做，三选一须用户明示并记 STATE「关键决策」）；详见 recovery.md §2 |
 | 子代理越界（写了 `.planning/` 或改了范围外文件） | 主会话回退越界改动，产物由主会话重写；在 SUMMARY / VERIFICATION 记例外 |
-| 验收发现 `fail` / `gap` | 回 Plan / Execute 建修复任务 → 重验 → 重新 UAT |
-| UAT 有「不通过」 | 记入 `XX-UAT.md` → 回 Plan / Execute 修 → 重验并重新逐条确认 |
+| 验收发现 `fail` / `gap` | 按 §4 第 2 步三步闭环：① 诊断 Executor 定根因 → ② 写 gap-closure 修复计划 `XX-02-PLAN.md` → ③ execute 只跑缺口（`--gaps-only` 语义）→ 重验 → 重新 UAT |
+| UAT 有「不通过」 | 记入 `XX-UAT.md` → 按 §4 三步闭环修 → 重验并重新逐条确认；断点续问：跳过已 pass 项从未完成项继续（1 问 = 1 条不变） |
 | 规划后才发现决策缺失 / 矛盾 | 回 Discuss 补 `XX-CONTEXT.md`（必要时补 `XX-UI-SPEC.md`），重走 plan 自检 |
 | 执行中发现设计错了 | 停下 → 改 CONTEXT / PLAN（记原因）→ 重做受影响任务 → 重新验证 |
 | 用户中途改需求 | 先改 `REQUIREMENTS.md` / `ROADMAP.md`，再评估受影响阶段与任务；必要时回 Discuss |

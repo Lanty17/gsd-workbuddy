@@ -22,7 +22,7 @@
       XX-UI-SPEC.md     （可选）界面 / 交互规格：页面 / 组件 / 交互 / 状态 / 验收点
       XX-01-PLAN.md     任务计划（多 plan 时 XX-02-PLAN.md …）
       XX-01-SUMMARY.md  执行摘要（每个 plan 一份，与 PLAN 一一对应）
-      XX-VALIDATION.md  PlanChecker 复核记录（plan_check: true 时；false 时写「已关闭」+ 理由）
+      XX-VALIDATION.md  PlanChecker 复核记录 + 测试映射（plan_check: true 时；false 时写「已关闭」+ 理由）
       XX-VERIFICATION.md 阶段核查表（核查项 / 类型 / 方式 / 结果 / 证据）
       XX-UAT.md         用户验收记录（每条验收项一行）
 ```
@@ -97,13 +97,14 @@
 
 ### XX-01-PLAN.md
 
+- 顶部 YAML frontmatter 元信息头：`phase / plan_no / waves / depends / files / requirements / must_haves`（`must_haves` 必须可断言）；头为元信息、正文任务结构不变；旧 PLAN 无头兼容（无 frontmatter 不报错）。
 - 每个任务：名称、依赖、涉及文件、步骤、可验证的验收方式（含 `auto` / `human` 标注）、可否并行（wave）。
 - **「执行方式」段必填**：`判定`（主会话直接做 | 派子代理）/ `子代理`（角色 × 任务）/ `理由`（按 `subagents.md` 场景表；主会话自做须写例外理由）。`config.research: "off"` 时在此注明「调研关闭（config.research=off）」。
 - 计划末尾附 10 条自检（6 基础 + 4 full：需求覆盖矩阵 / CONTEXT 决策映射 / 风险与回滚 / 验证策略 auto-human 分离），逐条打勾。
 
 ### XX-VALIDATION.md
 
-由 PlanChecker 复核得出、主会话落盘。结构：**轮次 / 复核人 / 检查项 / 问题 / 修订 / 结论**，每轮一节，轮次 `1..plan_check_rounds`（默认 2；`0` 视为仅复核 1 次）：
+由 PlanChecker 复核得出、主会话落盘。定位 = **PlanChecker 复核记录 + 测试映射**（不改名）。结构：**轮次 / 复核人 / 检查项 / 问题 / 修订 / 测试映射 / 结论**，每轮一节，轮次 `1..plan_check_rounds`（默认 2；`0` 视为仅复核 1 次）；「测试映射」小节在「结论」前，表头 `| 验收项 | 验证方式（命令 / 文件：行号） | auto|human |`，每条验收 ↔ 至少一种验证方式（Nyquist 语义，auto 项给可运行命令）：
 
 ```
 ## 轮次 1

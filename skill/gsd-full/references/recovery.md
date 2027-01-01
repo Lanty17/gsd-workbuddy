@@ -18,7 +18,7 @@
 2. 如有 `.planning/config.json` 读一遍并 `node scripts/gsd.mjs config-check`（缺失 = 默认值，不影响继续）。
 3. 核对磁盘与 STATE：**不一致时以磁盘产物为准**修 STATE（例：PLAN 已写但步骤还是 `plan` → 改为 `execute`；VERIFICATION 已写但步骤还是 `verify` → 看 UAT 是否完成）。
 4. 跑 `node scripts/gsd.mjs state-check --root <项目根>` 与 `node scripts/gsd.mjs next --root <项目根>`：前者查 STATE 字段 / 步骤合法性 / 阶段目录；后者给「当前步骤 + 缺失产物 + 下一步建议」。
-5. 按 `next` 建议接着做当前步骤；进入 `milestone` 前先看 §3。
+5. 按 `next` 建议接着做当前步骤；进入 `milestone` 前先看 §3。若重进的是 `execute`，先按 loop.md §3 第 1 条做断点恢复核对（已有 SUMMARY 的 plan 跳过；有改动缺 SUMMARY 走 safe-resume 三选项门——补写 SUMMARY / 重派 Executor / 回滚重做，三选一须用户明示并记入 STATE「关键决策」）。
 6. 永远以 `.planning/` 为准，不依赖聊天记录、Memory、`.workbuddy/memory/` 日日志。
 
 ## 3. `milestone` 中途恢复
@@ -53,7 +53,7 @@
 | `milestone-close` exit 1 | 仍有阶段未完成，或仍有需求不在 {完成, 取消}，或需求未被验证引用 | 不写盘是正确的：先补齐未完成阶段 / 未闭环需求（修状态或回退阶段），再跑；`--archive` 前先 `--dry-run` 确认将移动的目录。`config.archive_on_milestone_close=true` 时自动归档（等价 `--archive`，无需显式加），`--dry-run` 文案会写「（config.archive_on_milestone_close=true）」 |
 | `next` 提示「本步骤缺少 …」 | 当前步骤的门禁产物没落盘（如 `plan` 缺 RESEARCH / PLAN / VALIDATION，`verify` 缺 VERIFICATION） | 按提示补产物，不要跳过门禁；确实要豁免则改配置并在产物里写明理由（info `research: "off"` / `plan_check: false` 的例外） |
 | `coverage` exit 1 | 需求状态 = 完成但没被 `*-VERIFICATION.md` / `*-UAT.md` 引用 | 补验证引用（重验或把该需求写进 UAT / VERIFICATION 的核查项） |
-| 验收失败 | VERIFICATION 或 UAT 出现 `fail` / 用户「不通过」 | 写清原因 → 回 `plan` 建修复任务（或 `execute` 直接修）→ 重验 → 直到所有核查项 pass 且 UAT 无 fail；失败记录保留在 UAT 备注，不删改历史 |
+| 验收失败 | VERIFICATION 或 UAT 出现 `fail` / 用户「不通过」 | 按 loop.md §4 三步序列修复：① 诊断 Executor 定根因（结论记入 VERIFICATION 证据列）→ ② 回 Plan 写 gap-closure 修复计划 `XX-02-PLAN.md`（只含缺口任务）→ ③ execute 只跑缺口（`--gaps-only` 语义）→ 重验，直到所有核查项 pass 且 UAT 无 fail；UAT 断点续问：`XX-UAT.md` 逐行即断点，跳过已 pass 项从未完成项继续（1 问 = 1 条）；失败记录保留在 UAT 备注，不删改历史 |
 | 验收后只差人工确认 | `verify-collect` 已列出待确认项 | 严格 1 个 `AskUserQuestion` 只对应 1 条验收项，一次 ≤2 条，多条分轮；`uat_mode: "all"` 时才逐条问全部项 |
 | 子代理失败 / 超时 / 跑偏 | 任务过大、prompt 不够自包含、子代理越界 | 缩小任务重派，或主会话接手；核对是否越界改了文件（子代理不应写 `.planning/`，主会话复查改动）；`run_in_background` 用 `TaskOutput` 取结果 |
 | PlanChecker 用尽 `plan_check_rounds` 仍 fail | 复核结论一直不通过 | 停下列问题给用户，**不进 execute**；按 VALIDATION 问题修 PLAN 后再复核，或调高 `plan_check_rounds`（0–5） |
@@ -97,3 +97,16 @@ node scripts/install.mjs --profile all --cleanup-legacy
 补充：
 - 切换不改版本号、不改 `.planning/` 结构；产物以「多写不冲突」为原则（full 多出的文件对低档是透明文件）。
 - 若降档后要再升回 full，之前多写的产物仍在，`next` 会按 full 门禁重新判断缺什么。
+
+## 7. 阶段作废（非破坏性）
+
+适用：某个阶段做到一半或做完后，用户明示「这个阶段作废 / 不要了」。作废 = **状态回退 + 留痕**，不删除任何文件（本仓纪律：不自动 git、不删产物），与 §2「以磁盘产物为准」一致——磁盘产物仍然在，只是不再视为有效计划。
+
+1. **用户明示作废范围**：作废哪个阶段（`XX-<slug>/`）以及是否波及其他阶段；含糊时先向用户确认，不擅自扩大范围。
+2. **ROADMAP 阶段状态回退**：把该阶段在 `ROADMAP.md` 的状态回退为「进行中」并在阶段备注注明已作废（日期与原因）。不用「作废」字面状态——ROADMAP 状态枚举只有 待做 / 进行中 / 完成，引入新枚举值会让 `milestone-close` 报错；作废语义由 STATE「关键决策」与 SUMMARY「已作废」标注承载。
+3. **REQUIREMENTS 对应需求状态回退**：该阶段覆盖的需求若已标「完成」，回退为原状态（如「进行中」或「待开始」）；未被其他已完成阶段验证覆盖的需求不保留「完成」标记，避免 `audit` / `coverage` 报「完成但未验证引用」。
+4. **STATE「关键决策」记作废**：写明日期、原因、作废范围（阶段号 / 需求 REQ-ID），与 CONTEXT 决策记录方式一致；同时更新 `当前步骤`（回 `discuss` 或 `done`，按用户下一步意图）。
+5. **产物保留不删**：阶段目录里的 CONTEXT / PLAN / SUMMARY / VERIFICATION / UAT 等全部**保留不删**；需要醒目提示时，可在 `XX-SUMMARY.md` 顶部加一行「> 已作废（<日期>，原因：…）」标注，不改正文内容。
+6. **不做 git 回滚 / 删文件**：本仓纪律禁止自动 git（Ship 只给指引、用户确认后才执行），作废同理——不执行 `git revert` / `git reset` / 删除产物。代码层确实需要回退时，给出建议命令（如 `git revert <commit>`、`git log --oneline -- <路径>` 定位）由**用户自行执行**，主会话只核对结果。
+7. **重做走正常流程**：作废后如要重做该阶段，从 `discuss` 走正常循环（新 CONTEXT → 新 plan）；若 ROADMAP 已标「完成」需重 plan，必须先过 loop.md §2 第 6 条重 plan 门禁（用户对话明示 + STATE「关键决策」留痕 + ROADMAP 状态回退「进行中」，旧产物不删、新 plan 编号续接）。
+8. **校验对齐**：作废后跑 `node scripts/gsd.mjs audit --root <项目根>` 与 `state-check` / `next` 确认无 problems——重点是第 3 步的需求状态回退是否到位（需求状态 = 完成但未被验证引用是 `audit` 的阻断项）；有 problems 按输出逐条修状态，不删产物。

@@ -24,7 +24,7 @@ visibility: "public"
 | `references/state-and-files.md` | `.planning/` 目录结构、字段约定、命名、config 摘要、命令与退出码 |
 | `references/config.md` | `config.json` 9 键：类型、默认值、枚举、缺省即默认规则、`config-check` 用法 |
 | `references/components.md` | WorkBuddy 全组件适配矩阵（用 / 降级 / 不用 + 三档）与组件使用位置索引 |
-| `references/recovery.md` | 暂停 / 继续 / 换会话、`milestone` 中途恢复、常见故障、档位切换注意 |
+| `references/recovery.md` | 暂停 / 继续 / 换会话、`milestone` 中途恢复、常见故障、阶段作废（非破坏性）、档位切换注意 |
 | `references/caveman.md` | 内置 caveman 文风规范（默认启用、无需外部 skill；提问与汇报文案） |
 | `templates/` | 14 个模板：根四件套（`PROJECT.md` / `REQUIREMENTS.md` / `ROADMAP.md` / `STATE.md`）+ 阶段 8 个（`CONTEXT.md` / `RESEARCH.md` / `PLAN.md` / `VALIDATION.md` / `SUMMARY.md` / `VERIFICATION.md` / `UAT.md` / `UI-SPEC.md`）+ `config.json` + `MILESTONES.md` |
 | `scripts/gsd.mjs` | 9 命令校验脚本（见下表），零依赖（仅 `node:fs` / `node:path`） |
@@ -114,16 +114,21 @@ node scripts/gsd.mjs milestone-close [--root <项目根>] [--json] [--archive] [
 - 退出码：`0` 通过 / 可用；`1` 校验发现问题（输出问题列表）；`2` 用法或环境错误（如没有 `.planning/`）。
 - 输出前缀 `[gsd <command>]`；零依赖（仅 `node:fs` / `node:path`），Node 18+。步骤开始与收尾各跑一次（如 `state-check`、`next`）；里程碑收尾必须 `audit` + `milestone-close`；脚本不可用（无 Node）时按 `state-and-files.md` 的字段清单人工检查，不要卡住流程。
 
-## 各步必读
+## 按需加载（最小上下文原则）
 
-- 进入任一步前：`references/loop.md` 对应小节 + 当前阶段的 `XX-CONTEXT.md`
-- 初始化 / 写或改 `.planning/` 任何文件前：`references/state-and-files.md`，模板取 `templates/`
-- `discuss`：`references/config.md`（`ui_phase` 判定）
-- `plan`：`references/subagents.md`（Researcher / Planner / PlanChecker 模板）+ `references/loop.md` 的 10 条自检
-- `execute`：`references/subagents.md`（wave 并行、后台任务、Executor 模板）
-- `verify`：`references/subagents.md`（Verifier 模板）+ `references/loop.md` 的 UAT 规则（覆盖感知）+ `references/caveman.md`
-- `milestone`：`references/loop.md` 的 milestone 小节 + `references/subagents.md`（Auditor 模板）+ `references/config.md`（归档开关）
-- 恢复 / 换会话 / 故障：`references/recovery.md`；组件能力边界（后台、连接器等）：`references/components.md`
+SKILL.md 自含常规流程（流程路由表 / 门禁摘要 / config 摘要 / 命令表），常规步骤**不读 references**。仅在命中下表情况时按需加载，且只读需要的小节：
+
+| 触发情况 | 读什么 |
+|---|---|
+| 首次派某角色子代理 | `references/subagents.md` 对应角色模板小节（同会话同角色不重读） |
+| 首次写某类 `.planning/` 产物 | `templates/` 对应模板（同类型不重读） |
+| 恢复 / 换会话 / 中断故障 | `references/recovery.md` 对应小节 |
+| config 键细节 / 校验报错排查 | `references/config.md` |
+| 组件能力边界（后台任务、连接器等） | `references/components.md` |
+| verify 首次做 UAT 提问 | `references/caveman.md` |
+| SKILL.md 步骤表不够细（失败回退 / Ship 增强 / milestone 细节） | `references/loop.md` 对应小节 |
+
+**纪律：同一会话不重复读已读过的文件**。上下文基数每 1k tokens 会乘以会话内全部请求数，按需加载是三档最大的 token 杠杆（依据见仓库 `.planning/phases/09-token-optimization/09-BASELINE.md`）。
 
 ## 执行纪律
 

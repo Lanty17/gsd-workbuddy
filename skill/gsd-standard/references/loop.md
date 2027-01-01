@@ -52,7 +52,7 @@ Phase XX: discuss → plan → execute → verify →（可选 ship）→ 下一
    - [ ] 执行方式：已按 `subagents.md` 场景表判定并写理由（主会话自做的例外已写明）
 4. 自检不过 → 改计划再检查；通过 → 更新 `STATE.md` 步骤 → `execute`。
 
-门禁：6 条自检全部打勾。
+门禁：6 条自检全部打勾；目标阶段 ROADMAP 已标「完成」→ 禁止重 plan（放行须用户明示、STATE「关键决策」留痕、ROADMAP 状态回退「进行中」，旧产物不删）。
 
 ## 3. Execute（执行）
 

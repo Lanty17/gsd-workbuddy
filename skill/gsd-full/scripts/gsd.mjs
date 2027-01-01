@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // gsd.mjs — GSD full-tier validation helper (zero dependencies, Node 18+).
-// Commands: init-check | state-check | next | config-check | coverage | verify-collect | audit | health | milestone-close
+// Commands: init-check | state-check | next | config-check | coverage | verify-collect | verify-fingerprint | audit | health | milestone-close
 // Exit codes: 0 ok / 1 check failed / 2 usage or environment error
 
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
 
 const STEPS = ['discuss', 'plan', 'execute', 'verify', 'ship', 'milestone', 'done'];
 const ROOT_FILES = ['PROJECT.md', 'REQUIREMENTS.md', 'ROADMAP.md', 'STATE.md'];
@@ -48,15 +49,18 @@ const HELP = `gsd (full) — GSD full-tier validation helper
   config-check     校验 .planning/config.json（缺失 = 默认值；未知键 warning；类型/枚举/范围错 problem）
   coverage         需求闭环追踪：需求是否被 PLAN（计划）与 VERIFICATION / UAT（验证）引用
   verify-collect   从当前阶段 VERIFICATION.md 收集待用户确认的验收项（config.uat_mode=all 时列出全部；默认 方式=human 或 结果!=pass）
-  audit            一致性审计：完成阶段产物齐全、UAT/VERIFICATION 无 fail、需求闭环、阶段目录与 ROADMAP 对齐（同时扫 phases/ 与 archive/）
+  verify-fingerprint  为当前阶段生成 VERIFICATION 指纹行（默认覆盖全部 XX-NN-SUMMARY.md 与各 SUMMARY「改动文件」所列文件，重算 sha256）；Verifier 结束时把输出整行粘贴进 VERIFICATION.md
+  audit            一致性审计：完成阶段产物齐全、UAT/VERIFICATION 无 fail、需求闭环、阶段目录与 ROADMAP 对齐（同时扫 phases/ 与 archive/）；VERIFICATION 指纹重查（无指纹按 SUMMARY mtime 兜底，stale 记 problem）
   health           只读概览：当前状态、各阶段产物矩阵、需求统计、config 摘要、里程碑记录数
-  milestone-close  里程碑关闭：校验全部阶段完成、需求闭环，向 MILESTONES.md 追加记录；config.archive_on_milestone_close=true 或 --archive 时归档 phases/
+  milestone-close  里程碑关闭：校验全部阶段完成、需求闭环、无未决项，向 MILESTONES.md 追加记录；config.archive_on_milestone_close=true 或 --archive 时归档 phases/（哨兵目录排除）
 
 选项:
   --root <dir>     项目根目录（默认当前目录）
   --json           输出机器可读 JSON（含 exitCode）
   --dry-run        仅用于 milestone-close：只报告，不写文件、不移动目录
   --archive        仅用于 milestone-close：把 .planning/phases/* 移到 .planning/archive/milestone-<日期>/
+  --version <X.Y>  仅用于 milestone-close：归档目录改为 .planning/archive/milestone-v<X.Y>/，MILESTONES 记录加「- 版本：v<X.Y>」
+  --allow-open-items  仅用于 milestone-close：存在未决项（STATE「未决问题」/ SUMMARY「遗留问题」）时降为提醒放行
   -h, --help       显示本帮助
 
 退出码:
@@ -68,13 +72,23 @@ const HELP = `gsd (full) — GSD full-tier validation helper
 class UsageError extends Error {}
 
 function parseArgs(argv) {
-  const out = { command: null, root: process.cwd(), json: false, help: false, archive: false, dryRun: false };
+  const out = { command: null, root: process.cwd(), json: false, help: false, archive: false, dryRun: false, version: null, allowOpenItems: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') out.json = true;
     else if (a === '--archive') out.archive = true;
     else if (a === '--dry-run') out.dryRun = true;
-    else if (a === '-h' || a === '--help') out.help = true;
+    else if (a === '--allow-open-items') out.allowOpenItems = true;
+    else if (a === '--version') {
+      const v = argv[++i];
+      if (!v) throw new UsageError('--version 需要一个版本号参数（形如 1.2）');
+      if (!/^\d+\.\d+(\.\d+)?$/.test(v)) throw new UsageError(`--version 需要形如 X.Y 或 X.Y.Z 的版本号，实际是：${v}`);
+      out.version = v;
+    } else if (a.startsWith('--version=')) {
+      const v = a.slice('--version='.length);
+      if (!/^\d+\.\d+$/.test(v)) throw new UsageError(`--version 需要形如 X.Y 的版本号，实际是：${v}`);
+      out.version = v;
+    } else if (a === '-h' || a === '--help') out.help = true;
     else if (a === '--root') {
       const v = argv[++i];
       if (!v) throw new UsageError('--root 需要一个目录参数');
@@ -408,6 +422,72 @@ function computeCoverage(root) {
   return { req, items, problems, warnings, planTexts: planTexts.length, verifyTexts: verifyTexts.length };
 }
 
+function sha256Hex(data) {
+  return createHash('sha256').update(data).digest('hex');
+}
+
+// 指纹行约定：`- 指纹：sha256=<hex>；覆盖：<相对路径1>、<相对路径2>`
+// hex = 按覆盖列表顺序，对每个文件内容取 sha256（hex），逐行拼接后再取一次 sha256；路径相对于项目根
+function parseFingerprintLine(md) {
+  const m = /^\s*-\s*指纹\s*[:：]\s*sha256=([0-9a-f]{64})\s*[；;]\s*覆盖\s*[:：]\s*(.+?)\s*$/m.exec(md || '');
+  if (!m) return null;
+  const covers = m[2].split(/[、,，]/).map((s) => s.trim()).filter(Boolean);
+  return covers.length ? { hex: m[1].toLowerCase(), covers } : null;
+}
+
+function resolveCoverPath(rel, phaseDir, root) {
+  const candidates = [join(phaseDir, rel)];
+  if (root) candidates.push(join(root, rel));
+  for (const p of candidates) {
+    if (isFile(p)) return p;
+  }
+  return null;
+}
+
+// VERIFICATION 时效性（GAP-02）：
+// 有指纹行 → 对覆盖文件重算 sha256 比对，不一致或文件缺失即 stale；
+// 无指纹行 → 兜底：任一 XX-NN-SUMMARY.md 的 mtime 晚于 VERIFICATION 即 stale。
+function verificationFreshness(phaseDir, files, root) {
+  const vfName = files.find((f) => /-VERIFICATION\.md$/.test(f)) || null;
+  if (!vfName) return null;
+  const vfPath = join(phaseDir, vfName);
+  const md = readText(vfPath);
+  if (md === null) return null;
+  const fp = parseFingerprintLine(md);
+  if (fp) {
+    const digests = [];
+    for (const rel of fp.covers) {
+      const p = resolveCoverPath(rel, phaseDir, root);
+      if (!p) return { stale: true, mode: 'fingerprint', file: vfName, detail: `覆盖文件不存在：${rel}` };
+      digests.push(sha256Hex(readFileSync(p)));
+    }
+    const hex = sha256Hex(digests.join('\n'));
+    if (hex !== fp.hex) {
+      return { stale: true, mode: 'fingerprint', file: vfName, detail: '覆盖文件重算 sha256 与指纹不匹配' };
+    }
+    return { stale: false, mode: 'fingerprint', file: vfName, covers: fp.covers };
+  }
+  let vfMtime;
+  try {
+    vfMtime = statSync(vfPath).mtimeMs;
+  } catch {
+    return null;
+  }
+  for (const f of files) {
+    if (!/-\d+-SUMMARY\.md$/.test(f)) continue;
+    let mt;
+    try {
+      mt = statSync(join(phaseDir, f)).mtimeMs;
+    } catch {
+      continue;
+    }
+    if (mt > vfMtime) {
+      return { stale: true, mode: 'mtime', file: vfName, detail: `${f} 修改时间晚于 ${vfName}（旧报告无指纹，按 mtime 兜底）` };
+    }
+  }
+  return { stale: false, mode: 'mtime', file: vfName };
+}
+
 function cmdInitCheck(root) {
   const pd = planningDir(root);
   const problems = [];
@@ -607,6 +687,9 @@ function cmdNext(root) {
       if (!has(new RegExp(`^${id}-\\d+-PLAN\\.md$`))) missing.push(`${id}-01-PLAN.md`);
       if (eff.plan_check && !has(new RegExp(`^${id}-VALIDATION\\.md$`))) missing.push(`${id}-VALIDATION.md`);
       suggestion = `阶段 ${id} 的 plan：${eff.research !== 'off' ? `派 Researcher 写 ${id}-RESEARCH.md（事实带来源）；` : 'config.research=off，在 PLAN 注明调研关闭；'}派 Planner 子代理起草 ${id}-01-PLAN.md（含执行方式），过 10 条计划自检；${eff.plan_check ? `派 PlanChecker 复核（最多 ${eff.plan_check_rounds} 轮）写 ${id}-VALIDATION.md；` : 'config.plan_check=false，主会话自检并在 VALIDATION 写「已关闭」；'}然后把 STATE 步骤置 execute。`;
+      if (info.roadmapStatus === '完成') {
+        warnings.push(`阶段 ${id} 在 ROADMAP.md 已标「完成」：禁止重 plan（确要重做须用户明示放行，并把决定记入 STATE「关键决策」、ROADMAP 状态回退「进行中」，旧产物不删）`);
+      }
     } else if (step === 'execute') {
       if (!has(new RegExp(`^${id}-\\d+-SUMMARY\\.md$`))) missing.push(`${id}-01-SUMMARY.md`);
       suggestion = `阶段 ${id} 的 execute：按依赖分 wave ${eff.wave_parallel ? '并行' : '串行'}执行${eff.subagents ? '（默认派 Executor；可并行同波同消息派发）' : '（config.subagents=false，主会话直接做并在 SUMMARY 写例外）'}；写 ${id}-01-SUMMARY.md（每 plan 一份，记 wave 与子代理），然后把 STATE 步骤置 verify。`;
@@ -689,6 +772,17 @@ function cmdVerifyCollect(root) {
   }
   info.file = fname;
   const md = readText(join(cp.path, fname));
+  const fr = verificationFreshness(cp.path, cp.files, root);
+  if (fr && fr.stale) {
+    return {
+      command: 'verify-collect',
+      ok: false,
+      fatal: false,
+      problems: [`${fname} 已过期（stale）：${fr.detail}`],
+      warnings,
+      info,
+    };
+  }
   const required = ['核查项', '类型', '方式', '结果', '证据'];
   const tb = findTable(md, required);
   if (!tb.header) {
@@ -719,6 +813,59 @@ function cmdVerifyCollect(root) {
     info.message = uatAll ? 'VERIFICATION 没有核查项。' : '无需用户确认项：VERIFICATION 全部为 auto 且 pass（config.uat_mode=all 时列出全部）。';
   }
   return { command: 'verify-collect', ok: true, fatal: false, problems, warnings, info };
+}
+
+// 为当前阶段生成可粘贴的 VERIFICATION 指纹行（GAP-02）：
+// 默认覆盖集 = 全部 XX-NN-SUMMARY.md + 各 SUMMARY「改动文件」行所列文件（路径相对项目根）
+function cmdVerifyFingerprint(root) {
+  const pd = planningDir(root);
+  if (!isDir(pd)) {
+    return { command: 'verify-fingerprint', ok: false, fatal: true, problems: ['缺少 .planning/ 目录'], warnings: [], info: {} };
+  }
+  const st = readState(root);
+  if (st.md === null) {
+    return { command: 'verify-fingerprint', ok: false, fatal: true, problems: ['缺少 .planning/STATE.md'], warnings: [], info: {} };
+  }
+  const id = st.phase ? padPhase(st.phase) : null;
+  const cp = phaseFiles(root, st.phase);
+  const info = { phase: id, phaseDir: cp.dir, covers: [], line: null };
+  if (!id || !cp.dir) {
+    return { command: 'verify-fingerprint', ok: false, fatal: false, problems: [`当前阶段未找到阶段目录（phase=${st.phase ?? '—'}）`], warnings: [], info };
+  }
+  const summaries = cp.files.filter((f) => new RegExp(`^${id}-\\d+-SUMMARY\\.md$`).test(f));
+  if (summaries.length === 0) {
+    return { command: 'verify-fingerprint', ok: false, fatal: false, problems: [`阶段 ${id} 缺少 ${id}-01-SUMMARY.md，无法计算指纹`], warnings: [], info };
+  }
+  const covers = [];
+  const seen = new Set();
+  const addCover = (rel) => {
+    const k = rel.replace(/\\/g, '/');
+    if (!seen.has(k)) {
+      seen.add(k);
+      covers.push(k);
+    }
+  };
+  for (const f of summaries) {
+    const abs = join(cp.path, f);
+    addCover(relative(root, abs));
+    const md = readText(abs);
+    const changed = field(md, '改动文件');
+    if (changed) {
+      for (const item of changed.split(/[、,，]/)) {
+        const p = item.trim().replace(/^`+/, '').replace(/`+$/, '');
+        if (p) addCover(p.replace(/\\/g, '/'));
+      }
+    }
+  }
+  const missing = covers.filter((rel) => !isFile(join(root, rel)));
+  if (missing.length) {
+    return { command: 'verify-fingerprint', ok: false, fatal: false, problems: missing.map((m) => `覆盖文件不存在：${m}`), warnings: [], info };
+  }
+  const digests = covers.map((rel) => sha256Hex(readFileSync(join(root, rel))));
+  const hex = sha256Hex(digests.join('\n'));
+  info.covers = covers;
+  info.line = `- 指纹：sha256=${hex}；覆盖：${covers.join('、')}`;
+  return { command: 'verify-fingerprint', ok: true, fatal: false, problems: [], warnings: [], info };
 }
 
 function cmdAudit(root) {
@@ -803,6 +950,10 @@ function cmdAudit(root) {
         if (art.SUMMARY === 0) problems.push(`阶段 ${p.id} 标记完成但缺少 ${p.id}-01-SUMMARY.md`);
         if (!art.VERIFICATION) warnings.push(`阶段 ${p.id} 标记完成但缺少 ${p.id}-VERIFICATION.md（gsd-min 产物或未写；由 ${p.id}-UAT.md 兜底）`);
         if (!art.UAT) problems.push(`阶段 ${p.id} 标记完成但缺少 ${p.id}-UAT.md`);
+        if (art.VERIFICATION) {
+          const fr = verificationFreshness(dirs[0].path, listFilesIn(dirs[0].path), root);
+          if (fr && fr.stale) problems.push(`阶段 ${p.id} 的 ${fr.file} 已过期（stale）：${fr.detail}`);
+        }
       }
     }
     info.phases.push({ id: p.id, name: p.name, status: p.status, dir: dirs[0] ? dirs[0].name : null, archived: dirs[0] ? !!dirs[0].archived : false, artifacts: art });
@@ -883,6 +1034,36 @@ function todayLocal() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+// 未决项审计（GAP-03）：STATE「未决问题」非「无」的行 + 完成阶段 SUMMARY「遗留问题」非「无」的行
+function collectOpenItems(root, roadmap) {
+  const out = [];
+  const noneRe = /^(—|–|-|无)$/;
+  const st = readState(root);
+  if (st.md) {
+    const sec = section(st.md, '未决问题');
+    for (const line of sec.split(/\r?\n/)) {
+      const t = line.trim();
+      if (!t) continue;
+      const content = t.replace(/^[-*]\s+/, '').trim();
+      if (!content || noneRe.test(content)) continue;
+      if (/^\[x\]/i.test(content)) continue;
+      out.push(`STATE.md「未决问题」：${content}`);
+    }
+  }
+  for (const p of roadmap.phases) {
+    if (p.status !== '完成') continue;
+    const dirs = findPhaseDirs(root, p.id);
+    if (!dirs.length) continue;
+    for (const f of listFilesIn(dirs[0].path)) {
+      if (!new RegExp(`^${p.id}-\\d+-SUMMARY\\.md$`).test(f)) continue;
+      const md = readText(join(dirs[0].path, f));
+      const v = field(md, '遗留问题');
+      if (v && !noneRe.test(v.trim())) out.push(`阶段 ${p.id} ${f}「遗留问题」：${v.trim()}`);
+    }
+  }
+  return out;
+}
+
 function cmdMilestoneClose(root, args) {
   const pd = planningDir(root);
   if (!isDir(pd)) {
@@ -895,10 +1076,12 @@ function cmdMilestoneClose(root, args) {
   const cfg = readConfig(root);
   const phasesBase = join(pd, 'phases');
   const date = todayLocal();
+  const version = args.version || null;
   const archiveFromConfig = !args.archive && cfg.effective.archive_on_milestone_close === true;
   const doArchive = !!args.archive || archiveFromConfig;
   if (cfg.problems.length) warnings.push('config.json 有校验问题，已按默认值处理（先运行 config-check）');
-  const info = { date, dryRun: !!args.dryRun, archive: doArchive, archiveFromConfig, phases: [], requirements: null, milestonesPath: join(pd, 'MILESTONES.md'), written: false, appended: false, archived: [] };
+  const archiveName = version ? `milestone-v${version}` : `milestone-${date}`;
+  const info = { date, version, dryRun: !!args.dryRun, archive: doArchive, archiveFromConfig, archiveName, phases: [], requirements: null, milestonesPath: join(pd, 'MILESTONES.md'), written: false, appended: false, archived: [] };
 
   if (roadmap.md === null) problems.push('缺少 ROADMAP.md');
   else if (roadmap.phases.length === 0) problems.push('ROADMAP.md 没有可解析的阶段行');
@@ -915,12 +1098,25 @@ function cmdMilestoneClose(root, args) {
   const stats = { total: req.rows.length, 完成: req.rows.filter((r) => normStatus(r.status) === '完成').length, 取消: req.rows.filter((r) => normStatus(r.status) === '取消').length };
   info.requirements = stats;
 
+  // 未决项审计（GAP-03）：非空即拦截，中断在写 MILESTONES / 移动目录之前
+  const openItems = collectOpenItems(root, roadmap);
+  info.openItems = openItems;
+  if (openItems.length) {
+    if (args.allowOpenItems) {
+      for (const it of openItems) warnings.push(`未决项放行（--allow-open-items）：${it}`);
+    } else {
+      problems.push(...openItems);
+    }
+  }
+
   if (problems.length) {
     return { command: 'milestone-close', ok: false, fatal: false, problems, warnings, info };
   }
 
   const phaseList = roadmap.phases.map((p) => `${p.id} ${p.name}`).join('、');
-  const block = [`## ${date} 里程碑关闭`, '', `- 阶段：${phaseList}`, `- 需求：共 ${stats.total} 条（完成 ${stats.完成} / 取消 ${stats.取消}）`].join('\n');
+  const blockLines = [`## ${date} 里程碑关闭`, '', `- 阶段：${phaseList}`, `- 需求：共 ${stats.total} 条（完成 ${stats.完成} / 取消 ${stats.取消}）`];
+  if (version) blockLines.push(`- 版本：v${version}`);
+  const block = blockLines.join('\n');
   info.section = block;
 
   const msPath = info.milestonesPath;
@@ -929,13 +1125,19 @@ function cmdMilestoneClose(root, args) {
   info.alreadyRecorded = already;
 
   const archiveSrc = phasesBase;
-  const archiveDest = join(pd, 'archive', `milestone-${date}`);
+  const archiveDest = join(pd, 'archive', archiveName);
   const phaseDirs = isDir(phasesBase)
     ? readdirSync(phasesBase)
         .filter((d) => isDir(join(phasesBase, d)))
         .sort()
     : [];
-  info.willArchive = doArchive ? phaseDirs : [];
+  // 哨兵目录排除（GAP-03）：不移动、保留在 phases/，给 warning
+  const SENTINEL_RE = /^(999\.|0-)/;
+  for (const d of phaseDirs.filter((x) => SENTINEL_RE.test(x))) {
+    warnings.push(`哨兵目录不归档，保留在 phases/：${d}`);
+  }
+  const moveDirs = phaseDirs.filter((d) => !SENTINEL_RE.test(d));
+  info.willArchive = doArchive ? moveDirs : [];
 
   if (args.dryRun) {
     info.message = `dry-run：将${already ? '跳过追加' : '追加'} MILESTONES.md 记录${doArchive ? `，并归档 ${phaseDirs.length} 个阶段目录${archiveFromConfig ? '（config.archive_on_milestone_close=true）' : ''}` : ''}。`;
@@ -956,9 +1158,9 @@ function cmdMilestoneClose(root, args) {
     } else {
       info.message = 'MILESTONES.md 已存在相同记录，跳过追加。';
     }
-    if (doArchive && phaseDirs.length) {
+    if (doArchive && moveDirs.length) {
       if (!isDir(archiveDest)) mkdirSync(archiveDest, { recursive: true });
-      for (const d of phaseDirs) {
+      for (const d of moveDirs) {
         const src = join(archiveSrc, d);
         const dst = join(archiveDest, d);
         if (existsSync(dst)) {
@@ -1069,6 +1271,16 @@ function formatResult(res, root) {
         res.warnings.forEach((w) => L(`- ${w}`));
       }
     }
+  } else if (cmd === 'verify-fingerprint') {
+    L(`[gsd verify-fingerprint] 项目根：${root}`);
+    const i = res.info || {};
+    if (!res.ok) {
+      printProblems();
+    } else {
+      L(`阶段 ${i.phase} / ${i.phaseDir}：覆盖 ${i.covers.length} 个文件`);
+      L('指纹行（整行粘贴到 VERIFICATION.md）：');
+      L(i.line);
+    }
   } else if (cmd === 'audit') {
     L(`[gsd audit] 项目根：${root}`);
     const i = res.info || {};
@@ -1110,11 +1322,12 @@ function formatResult(res, root) {
       printProblems();
     } else {
       if (i.dryRun) L('模式：dry-run（不写文件、不移动目录）');
+      if (i.version) L(`版本：v${i.version}`);
       if (i.alreadyRecorded) L('MILESTONES.md：已存在相同记录，跳过追加');
       else if (i.written) L(`MILESTONES.md：已写入记录（${i.date}）`);
       if (i.archive) {
-        if (i.archived && i.archived.length) L(`已归档 ${i.archived.length} 个阶段目录 → .planning/archive/milestone-${i.date}/：${i.archived.join(', ')}`);
-        else if (i.willArchive && i.willArchive.length) L(`将归档 ${i.willArchive.length} 个阶段目录 → .planning/archive/milestone-${i.date}/`);
+        if (i.archived && i.archived.length) L(`已归档 ${i.archived.length} 个阶段目录 → .planning/archive/${i.archiveName}/：${i.archived.join(', ')}`);
+        else if (i.willArchive && i.willArchive.length) L(`将归档 ${i.willArchive.length} 个阶段目录 → .planning/archive/${i.archiveName}/`);
         else L('归档：没有需要移动的阶段目录');
       }
       if (i.message) L(i.message);
@@ -1152,6 +1365,7 @@ function main() {
     'config-check': (root) => cmdConfigCheck(root),
     coverage: (root) => cmdCoverage(root),
     'verify-collect': (root) => cmdVerifyCollect(root),
+    'verify-fingerprint': (root) => cmdVerifyFingerprint(root),
     audit: (root) => cmdAudit(root),
     health: (root) => cmdHealth(root),
     'milestone-close': (root) => cmdMilestoneClose(root, args),

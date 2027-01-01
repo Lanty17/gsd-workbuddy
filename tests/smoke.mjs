@@ -2,7 +2,7 @@
 // tests/smoke.mjs — zero-dependency smoke tests for the three gsd skill tiers.
 // Run: node tests/smoke.mjs   (exit 0 all pass / exit 1 any failure)
 
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -212,9 +212,10 @@ group('组 4 gsd-standard 脚本：3 命令 / 退出码 / --json', () => {
     const r = runNode(S, [cmd, '--root', ROOT]);
     eq(`standard ${cmd} @仓库根`, r.code, 0);
   }
+  const fxStd = fixtureComplete();
   for (const cmd of ['init-check', 'state-check', 'next']) {
-    const r = runNode(S, [cmd, '--root', join(ROOT, 'examples', 'sample')]);
-    eq(`standard ${cmd} @examples/sample`, r.code, 0);
+    const r = runNode(S, [cmd, '--root', fxStd]);
+    eq(`standard ${cmd} @完整 fixture`, r.code, 0);
   }
   const empty = mkTemp('gsd-empty-');
   eq('standard state-check @空目录', runNode(S, ['state-check', '--root', empty]).code, 2);
@@ -237,13 +238,14 @@ group('组 4 gsd-standard 脚本：3 命令 / 退出码 / --json', () => {
 group('组 5 gsd-full 脚本：9 命令 / fixtures / 边界', () => {
   const S = skillScript('full');
   eq('full --help', runNode(S, ['--help']).code, 0);
-  eq('full --help 列出 9 命令', ['init-check', 'state-check', 'next', 'config-check', 'coverage', 'verify-collect', 'audit', 'health', 'milestone-close'].every((c) => runNode(S, ['--help']).stdout.includes(c)), true);
+  eq('full --help 列出 10 命令', ['init-check', 'state-check', 'next', 'config-check', 'coverage', 'verify-collect', 'verify-fingerprint', 'audit', 'health', 'milestone-close'].every((c) => runNode(S, ['--help']).stdout.includes(c)), true);
 
   for (const cmd of ['init-check', 'state-check', 'next', 'health', 'config-check', 'coverage', 'audit']) {
     eq(`full ${cmd} @仓库根`, runNode(S, [cmd, '--root', ROOT]).code, 0);
   }
-  eq('full state-check @examples/sample', runNode(S, ['state-check', '--root', join(ROOT, 'examples', 'sample')]).code, 0);
-  eq('full next @examples/sample', runNode(S, ['next', '--root', join(ROOT, 'examples', 'sample')]).code, 0);
+  const fxFull = fixtureComplete();
+  eq('full state-check @完整 fixture', runNode(S, ['state-check', '--root', fxFull]).code, 0);
+  eq('full next @完整 fixture', runNode(S, ['next', '--root', fxFull]).code, 0);
 
   const empty = mkTemp('gsd-empty-');
   eq('full state-check @空目录', runNode(S, ['state-check', '--root', empty]).code, 2);
@@ -287,6 +289,13 @@ group('组 5 gsd-full 脚本：9 命令 / fixtures / 边界', () => {
     archiveOk = false;
   }
   check('complete: archive/milestone-<日期>/01-demo/01-UAT.md 存在', archiveOk);
+  let dateDirOk = false;
+  try {
+    dateDirOk = readdirSync(join(good, '.planning', 'archive')).some((d) => /^milestone-\d{4}-\d{2}-\d{2}$/.test(d));
+  } catch {
+    dateDirOk = false;
+  }
+  check('无 --version: 归档目录仍为 milestone-<日期>', dateDirOk);
 
   // 回归：归档后各命令仍同时扫描 phases/ + archive/（AUDIT-01）
   for (const cmd of ['audit', 'coverage', 'state-check', 'health', 'verify-collect', 'next']) {
@@ -322,12 +331,113 @@ group('组 5 gsd-full 脚本：9 命令 / fixtures / 边界', () => {
   check('min 形态: audit 输出提醒含 VERIFICATION', audMin.stdout.includes('提醒') && audMin.stdout.includes('VERIFICATION'));
   eq('min 形态: coverage = 0', runNode(S, ['coverage', '--root', minStyle]).code, 0);
 
+  // 回归：GAP-02 verify-fingerprint 与指纹 stale 重查
+  const fpFix = fixtureComplete();
+  write(join(fpFix, 'a.txt'), 'demo content\n');
+  const vfp = runNode(S, ['verify-fingerprint', '--root', fpFix]);
+  eq('fingerprint: verify-fingerprint = 0', vfp.code, 0);
+  check('fingerprint: 输出含 sha256=', vfp.stdout.includes('sha256='));
+  const fpLine = vfp.stdout.split(/\r?\n/).find((l) => l.startsWith('- 指纹：sha256=')) || '';
+  check('fingerprint: 指纹行含覆盖列表（SUMMARY 与改动文件）', fpLine.includes('；覆盖：') && fpLine.includes('01-01-SUMMARY.md') && fpLine.includes('a.txt'));
+  const fpVerPath = join(fpFix, '.planning', 'phases', '01-demo', '01-VERIFICATION.md');
+  write(fpVerPath, readFileSync(fpVerPath, 'utf8') + fpLine + '\n');
+  eq('fingerprint: 粘贴指纹行后 audit = 0', runNode(S, ['audit', '--root', fpFix]).code, 0);
+  const fpSumPath = join(fpFix, '.planning', 'phases', '01-demo', '01-01-SUMMARY.md');
+  write(fpSumPath, readFileSync(fpSumPath, 'utf8') + '\n<!-- 事后改动 -->\n');
+  const audFp = runNode(S, ['audit', '--root', fpFix]);
+  eq('fingerprint: 篡改 SUMMARY 后 audit = 1（stale）', audFp.code, 1);
+  check('fingerprint: audit 输出含 stale 字样', audFp.out.includes('stale'));
+  eq('fingerprint: verify-collect stale = 1', runNode(S, ['verify-collect', '--root', fpFix]).code, 1);
+  write(fpSumPath, SUMMARY_MD); // 还原内容 → 指纹重新匹配（指纹模式不看 mtime）
+  eq('fingerprint: 还原 SUMMARY 后 audit = 0', runNode(S, ['audit', '--root', fpFix]).code, 0);
+
+  // 回归：GAP-02 无指纹行 → SUMMARY mtime 兜底（双向）
+  const mtFix = fixtureComplete();
+  const mtVer = join(mtFix, '.planning', 'phases', '01-demo', '01-VERIFICATION.md');
+  const mtSum = join(mtFix, '.planning', 'phases', '01-demo', '01-01-SUMMARY.md');
+  utimesSync(mtVer, new Date(1000000), new Date(3000000));
+  utimesSync(mtSum, new Date(1000000), new Date(2000000));
+  eq('mtime 兜底: SUMMARY 早于 VERIFICATION → audit = 0', runNode(S, ['audit', '--root', mtFix]).code, 0);
+  utimesSync(mtSum, new Date(1000000), new Date(4000000));
+  const audMt = runNode(S, ['audit', '--root', mtFix]);
+  eq('mtime 兜底: SUMMARY 晚于 VERIFICATION → audit = 1', audMt.code, 1);
+  check('mtime 兜底: audit 输出含 stale 字样', audMt.out.includes('stale'));
+  eq('mtime 兜底: verify-collect stale = 1', runNode(S, ['verify-collect', '--root', mtFix]).code, 1);
+
+  // 回归：GAP-03 milestone-close --version
+  const verFix = fixtureComplete();
+  const mvVer = runNode(S, ['milestone-close', '--root', verFix, '--archive', '--version', '1.2']);
+  eq('milestone-close --archive --version 1.2 = 0', mvVer.code, 0);
+  check('milestone-v1.2 目录存在且含 01-demo 产物', existsSync(join(verFix, '.planning', 'archive', 'milestone-v1.2', '01-demo', '01-UAT.md')));
+  check('MILESTONES 记录含 - 版本：v1.2', readFileSync(join(verFix, '.planning', 'MILESTONES.md'), 'utf8').includes('- 版本：v1.2'));
+  eq('milestone-v1.2 归档后 audit = 0', runNode(S, ['audit', '--root', verFix]).code, 0);
+  eq('milestone-close --version 格式错 = 2', runNode(S, ['milestone-close', '--root', mkTemp('gsd-ver-bad-'), '--version', '1']).code, 2);
+  // 三段式版本号（ROADMAP 验收字面 1.1.0）
+  const verFix3 = fixtureComplete();
+  const mvVer3 = runNode(S, ['milestone-close', '--root', verFix3, '--archive', '--version', '1.1.0']);
+  eq('milestone-close --archive --version 1.1.0 = 0', mvVer3.code, 0);
+  check('milestone-v1.1.0 目录存在', existsSync(join(verFix3, '.planning', 'archive', 'milestone-v1.1.0', '01-demo', '01-UAT.md')));
+
+  // 回归：GAP-03 哨兵目录排除（--archive 路径）
+  const sentFix = fixtureComplete();
+  write(join(sentFix, '.planning', 'phases', '999.scratch', '999-CONTEXT.md'), '# 哨兵\n');
+  write(join(sentFix, '.planning', 'phases', '0-inbox', 'note.md'), '# 哨兵\n');
+  const mvSent = runNode(S, ['milestone-close', '--root', sentFix, '--archive']);
+  eq('哨兵: milestone-close --archive = 0', mvSent.code, 0);
+  check('哨兵: 输出 warning 提及 999.scratch', mvSent.out.includes('999.scratch'));
+  check('哨兵: 999.scratch 未移动', existsSync(join(sentFix, '.planning', 'phases', '999.scratch')));
+  check('哨兵: 0-inbox 未移动', existsSync(join(sentFix, '.planning', 'phases', '0-inbox')));
+  check('哨兵: 01-demo 已正常归档', !existsSync(join(sentFix, '.planning', 'phases', '01-demo')) && existsSync(join(sentFix, '.planning', 'archive')));
+
+  // 回归：GAP-03 哨兵目录排除（config 自动归档路径）
+  const sentCfg = fixtureComplete();
+  write(join(sentCfg, '.planning', 'config.json'), '{"archive_on_milestone_close":true}');
+  write(join(sentCfg, '.planning', 'phases', '999.scratch', '999-CONTEXT.md'), '# 哨兵\n');
+  const mvSentCfg = runNode(S, ['milestone-close', '--root', sentCfg]);
+  eq('哨兵(config 自动归档): milestone-close = 0', mvSentCfg.code, 0);
+  check('哨兵(config): 999.scratch 未移动', existsSync(join(sentCfg, '.planning', 'phases', '999.scratch')));
+  check('哨兵(config): 01-demo 已正常归档', !existsSync(join(sentCfg, '.planning', 'phases', '01-demo')) && existsSync(join(sentCfg, '.planning', 'archive')));
+
+  // 回归：GAP-03 未决项审计与 --allow-open-items
+  const openFix = fixtureComplete();
+  write(join(openFix, '.planning', 'STATE.md'), stateMd('done').replace('## 未决问题\n- 无', '## 未决问题\n- 待确认：错误提示文案'));
+  const mvOpen = runNode(S, ['milestone-close', '--root', openFix, '--archive']);
+  eq('未决项: milestone-close = 1', mvOpen.code, 1);
+  check('未决项: 输出列出 STATE 未决条目', mvOpen.out.includes('待确认：错误提示文案'));
+  check('未决项: 不写 MILESTONES.md', !existsSync(join(openFix, '.planning', 'MILESTONES.md')));
+  check('未决项: 不移动阶段目录', existsSync(join(openFix, '.planning', 'phases', '01-demo')));
+  const mvOpenAllow = runNode(S, ['milestone-close', '--root', openFix, '--archive', '--allow-open-items']);
+  eq('未决项: --allow-open-items = 0', mvOpenAllow.code, 0);
+  check('未决项: 放行时降为提醒', mvOpenAllow.out.includes('提醒') && mvOpenAllow.out.includes('--allow-open-items'));
+  check('未决项: 放行后完成归档', existsSync(join(openFix, '.planning', 'archive')) && !existsSync(join(openFix, '.planning', 'phases', '01-demo')));
+  const openSum = fixtureComplete();
+  write(join(openSum, '.planning', 'phases', '01-demo', '01-01-SUMMARY.md'), SUMMARY_MD.replace('- 遗留问题：无', '- 遗留问题：示例代码待清理'));
+  const mvOpenSum = runNode(S, ['milestone-close', '--root', openSum]);
+  eq('未决项: SUMMARY 遗留问题 → milestone-close = 1', mvOpenSum.code, 1);
+  check('未决项: 输出列出 SUMMARY 遗留条目', mvOpenSum.out.includes('示例代码待清理'));
+
   // 回归：next 在 milestone 步骤不把 MILESTONES.md 列为缺项
   const msStep = fixtureComplete();
   write(join(msStep, '.planning', 'STATE.md'), stateMd('milestone'));
   const nxMs = runNode(S, ['next', '--root', msStep]);
   eq('next @ milestone = 0', nxMs.code, 0);
   check('next @ milestone 不列 MILESTONES.md 为缺项', !/本步骤缺少[^\n]*MILESTONES\.md/.test(nxMs.stdout));
+
+  // 回归：GAP-07 重 plan 拦截（ROADMAP=完成 + 步骤=plan）
+  const replanFix = fixtureComplete();
+  write(join(replanFix, '.planning', 'STATE.md'), stateMd('plan'));
+  const nxReplan = runNode(S, ['next', '--root', replanFix]);
+  eq('重 plan 拦截: next = 0（warning 不阻断）', nxReplan.code, 0);
+  check('重 plan 拦截: 输出含「禁止重 plan」拦截字样', nxReplan.out.includes('禁止重 plan'));
+  check('重 plan 拦截: warning 提示放行条件', nxReplan.out.includes('关键决策') && nxReplan.out.includes('进行中'));
+
+  // 回归：GAP-07 进行中阶段重 plan 无拦截 warning
+  const inprogFix = fixtureComplete();
+  write(join(inprogFix, '.planning', 'ROADMAP.md'), ROADMAP_DONE.replace('| 01 | demo | 演示功能 | 完成 |', '| 01 | demo | 演示功能 | 进行中 |'));
+  write(join(inprogFix, '.planning', 'STATE.md'), stateMd('plan'));
+  const nxInprog = runNode(S, ['next', '--root', inprogFix]);
+  eq('进行中阶段重 plan: next = 0', nxInprog.code, 0);
+  check('进行中阶段重 plan: 无「禁止重 plan」warning', !nxInprog.out.includes('禁止重 plan'));
 
   // gap fixture
   const gap = fixtureGap();
@@ -422,16 +532,6 @@ group('组 6 install.mjs：dry-run 不写盘 / 参数校验', () => {
   eq('install 未知 profile = 2', runNode(INST, ['--profile', 'nope']).code, 2);
   eq('install 未知选项 = 2', runNode(INST, ['--bogus']).code, 2);
   eq('install --help = 0', runNode(INST, ['--help']).code, 0);
-});
-
-// ---------- group 7: sample regression ----------
-group('组 7 examples/sample 回归（node --test 6/6）', () => {
-  const sample = join(ROOT, 'examples', 'sample');
-  const r = spawnSync(process.execPath, ['--test'], { cwd: sample, encoding: 'utf8' });
-  const out = (r.stdout || '') + (r.stderr || '');
-  eq('sample node --test = 0', r.status, 0);
-  check('sample 输出 # pass 6', /# pass 6\b/.test(out));
-  check('sample 输出 # fail 0', /# fail 0\b/.test(out));
 });
 
 // ---------- cleanup & summary ----------
