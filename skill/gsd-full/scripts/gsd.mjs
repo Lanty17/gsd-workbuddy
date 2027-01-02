@@ -59,7 +59,7 @@ const HELP = `gsd (full) — GSD full-tier validation helper
   --json           输出机器可读 JSON（含 exitCode）
   --dry-run        仅用于 milestone-close：只报告，不写文件、不移动目录
   --archive        仅用于 milestone-close：把 .planning/phases/* 移到 .planning/archive/milestone-<日期>/
-  --version <X.Y>  仅用于 milestone-close：归档目录改为 .planning/archive/milestone-v<X.Y>/，MILESTONES 记录加「- 版本：v<X.Y>」
+  --version <X.Y|X.Y.Z>  仅用于 milestone-close：归档目录改为 .planning/archive/milestone-v<X.Y|X.Y.Z>/，MILESTONES 记录加「- 版本：v<X.Y|X.Y.Z>」
   --allow-open-items  仅用于 milestone-close：存在未决项（STATE「未决问题」/ SUMMARY「遗留问题」）时降为提醒放行
   -h, --help       显示本帮助
 
@@ -71,6 +71,8 @@ const HELP = `gsd (full) — GSD full-tier validation helper
 
 class UsageError extends Error {}
 
+const VERSION_RE = /^\d+\.\d+(\.\d+)?$/;
+
 function parseArgs(argv) {
   const out = { command: null, root: process.cwd(), json: false, help: false, archive: false, dryRun: false, version: null, allowOpenItems: false };
   for (let i = 0; i < argv.length; i++) {
@@ -81,12 +83,12 @@ function parseArgs(argv) {
     else if (a === '--allow-open-items') out.allowOpenItems = true;
     else if (a === '--version') {
       const v = argv[++i];
-      if (!v) throw new UsageError('--version 需要一个版本号参数（形如 1.2）');
-      if (!/^\d+\.\d+(\.\d+)?$/.test(v)) throw new UsageError(`--version 需要形如 X.Y 或 X.Y.Z 的版本号，实际是：${v}`);
+      if (!v) throw new UsageError('--version 需要一个版本号参数（形如 1.2 或 1.2.3）');
+      if (!VERSION_RE.test(v)) throw new UsageError(`--version 需要形如 X.Y 或 X.Y.Z 的版本号，实际是：${v}`);
       out.version = v;
     } else if (a.startsWith('--version=')) {
       const v = a.slice('--version='.length);
-      if (!/^\d+\.\d+$/.test(v)) throw new UsageError(`--version 需要形如 X.Y 的版本号，实际是：${v}`);
+      if (!VERSION_RE.test(v)) throw new UsageError(`--version 需要形如 X.Y 或 X.Y.Z 的版本号，实际是：${v}`);
       out.version = v;
     } else if (a === '-h' || a === '--help') out.help = true;
     else if (a === '--root') {

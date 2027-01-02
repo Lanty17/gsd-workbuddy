@@ -130,7 +130,7 @@ node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs verify-collect  --root <项目
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs verify-fingerprint --root <项目根>
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs audit           --root <项目根>
 node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs health          --root <项目根>
-node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--dry-run]
+node ~/.workbuddy/skills/gsd-full/scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--version <X.Y|X.Y.Z>] [--allow-open-items] [--dry-run]
 ```
 
 未安装时可直接用仓库内脚本，如 `node skill/gsd-full/scripts/gsd.mjs audit --root <项目根>`。通用参数：`--root <dir>`（默认当前目录）、`--json`、`--help`；未知命令 exit 2。退出码：`0` 通过 / 可用；`1` 校验发现问题；`2` 用法或环境错误。

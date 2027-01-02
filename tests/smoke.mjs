@@ -239,6 +239,10 @@ group('组 5 gsd-full 脚本：9 命令 / fixtures / 边界', () => {
   const S = skillScript('full');
   eq('full --help', runNode(S, ['--help']).code, 0);
   eq('full --help 列出 10 命令', ['init-check', 'state-check', 'next', 'config-check', 'coverage', 'verify-collect', 'verify-fingerprint', 'audit', 'health', 'milestone-close'].every((c) => runNode(S, ['--help']).stdout.includes(c)), true);
+  const fullHelp = runNode(S, ['--help']).stdout;
+  check('full --help 含 --version <X.Y|X.Y.Z>', fullHelp.includes('--version <X.Y|X.Y.Z>'));
+  check('full --help 含 --allow-open-items', fullHelp.includes('--allow-open-items'));
+  check('full --help 不含旧口径 --version <X.Y>', !fullHelp.includes('--version <X.Y>'));
 
   for (const cmd of ['init-check', 'state-check', 'next', 'health', 'config-check', 'coverage', 'audit']) {
     eq(`full ${cmd} @仓库根`, runNode(S, [cmd, '--root', ROOT]).code, 0);
@@ -377,6 +381,19 @@ group('组 5 gsd-full 脚本：9 命令 / fixtures / 边界', () => {
   const mvVer3 = runNode(S, ['milestone-close', '--root', verFix3, '--archive', '--version', '1.1.0']);
   eq('milestone-close --archive --version 1.1.0 = 0', mvVer3.code, 0);
   check('milestone-v1.1.0 目录存在', existsSync(join(verFix3, '.planning', 'archive', 'milestone-v1.1.0', '01-demo', '01-UAT.md')));
+  // 等号形式 --version= 与空格形式保持一致
+  const verEq2 = fixtureComplete();
+  const mvEq2 = runNode(S, ['milestone-close', '--root', verEq2, '--archive', '--version=1.2']);
+  eq('milestone-close --archive --version=1.2 = 0', mvEq2.code, 0);
+  check('milestone-v1.2 目录存在（--version=1.2）', existsSync(join(verEq2, '.planning', 'archive', 'milestone-v1.2', '01-demo', '01-UAT.md')));
+  check('MILESTONES 记录含 - 版本：v1.2（--version=1.2）', readFileSync(join(verEq2, '.planning', 'MILESTONES.md'), 'utf8').includes('- 版本：v1.2'));
+  const verEq3 = fixtureComplete();
+  const mvEq3 = runNode(S, ['milestone-close', '--root', verEq3, '--archive', '--version=1.1.0']);
+  eq('milestone-close --archive --version=1.1.0 = 0', mvEq3.code, 0);
+  check('milestone-v1.1.0 目录存在（--version=1.1.0）', existsSync(join(verEq3, '.planning', 'archive', 'milestone-v1.1.0', '01-demo', '01-UAT.md')));
+  check('MILESTONES 记录含 - 版本：v1.1.0（--version=1.1.0）', readFileSync(join(verEq3, '.planning', 'MILESTONES.md'), 'utf8').includes('- 版本：v1.1.0'));
+  eq('milestone-close --version=1 = 2', runNode(S, ['milestone-close', '--root', mkTemp('gsd-ver-eq-bad-'), '--version=1']).code, 2);
+  eq('milestone-close --version=abc = 2', runNode(S, ['milestone-close', '--root', mkTemp('gsd-ver-eq-bad-'), '--version=abc']).code, 2);
 
   // 回归：GAP-03 哨兵目录排除（--archive 路径）
   const sentFix = fixtureComplete();
@@ -410,6 +427,12 @@ group('组 5 gsd-full 脚本：9 命令 / fixtures / 边界', () => {
   eq('未决项: --allow-open-items = 0', mvOpenAllow.code, 0);
   check('未决项: 放行时降为提醒', mvOpenAllow.out.includes('提醒') && mvOpenAllow.out.includes('--allow-open-items'));
   check('未决项: 放行后完成归档', existsSync(join(openFix, '.planning', 'archive')) && !existsSync(join(openFix, '.planning', 'phases', '01-demo')));
+  const openVerFix = fixtureComplete();
+  write(join(openVerFix, '.planning', 'STATE.md'), stateMd('done').replace('## 未决问题\n- 无', '## 未决问题\n- 待确认：错误提示文案'));
+  const mvOpenVer = runNode(S, ['milestone-close', '--root', openVerFix, '--archive', '--allow-open-items', '--version=2.0']);
+  eq('未决项: --allow-open-items + --version=2.0 = 0', mvOpenVer.code, 0);
+  check('未决项: 放行后按 --version=2.0 归档', existsSync(join(openVerFix, '.planning', 'archive', 'milestone-v2.0', '01-demo', '01-UAT.md')));
+  check('未决项: 放行后 MILESTONES 记录 - 版本：v2.0', readFileSync(join(openVerFix, '.planning', 'MILESTONES.md'), 'utf8').includes('- 版本：v2.0'));
   const openSum = fixtureComplete();
   write(join(openSum, '.planning', 'phases', '01-demo', '01-01-SUMMARY.md'), SUMMARY_MD.replace('- 遗留问题：无', '- 遗留问题：示例代码待清理'));
   const mvOpenSum = runNode(S, ['milestone-close', '--root', openSum]);

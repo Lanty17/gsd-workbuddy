@@ -57,7 +57,7 @@ STATE 步骤枚举：`discuss | plan | execute | verify | ship | milestone | don
 | `execute` | 依赖分层成 **wave**；`wave_parallel: true` 且同波 ≥2 任务 → 同消息并行派多个 **Executor**（长任务可 `run_in_background` + `TaskOutput`）；`subagents: false` → 主会话做并在 SUMMARY 写例外；不自动 commit（`commit: "suggest"` 时给建议 message） | `XX-01-SUMMARY.md`（每 plan 一份；记 wave / 子代理 / 改动 / 验收 / 遗留） | 每任务按验收方式实测通过 |
 | `verify` | 派 **Verifier**（只读、干净上下文）写 `XX-VERIFICATION.md`（列：核查项 / 类型 / 方式 auto 或 human / 结果 / 证据）；跑 `verify-collect` 取待确认清单；`uat_mode: "coverage-aware"` → 只把 `方式=human` 或 `结果!=pass` 的项交用户；`all` → 全部验收项；UAT 仍 **1 问 = 1 条**、一次 ≤2 条 | `XX-VERIFICATION.md`、`XX-UAT.md` | 所有核查项 pass；UAT 无 fail；否则回 Plan / Execute |
 | `ship`（可选） | 检查 `git status --short` / `git diff --stat`，核对与 SUMMARY 一致；给分支名、commit message、PR 标题 / 正文模板；`gh` 可用时给 `gh pr create` 示例（或用 GitHub 连接器建 PR），**用户确认后才执行**；完成后有下一阶段 → `discuss`，否则 → `milestone` | 建议文本（可记入 SUMMARY / UAT 备注） | 用户确认 |
-| `milestone` | ① 派 **Auditor**（可选，语义审计；至少运行 `audit`）；② `audit` 无 problems；③ `milestone-close` 写 `MILESTONES.md`（`config.archive_on_milestone_close: true` 时自动归档，等价 `--archive`；用户要求归档也可显式加 `--archive`，归档 `phases/` → `archive/milestone-<日期或版本>/`（`--version <X.Y|X.Y.Z>` 可版本化）；归档后 `audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 仍同时扫描 `archive/`）；④ 更新 STATE → `done`（或开新里程碑 `discuss`） | `MILESTONES.md`（+ 归档目录） | `audit` exit 0；`milestone-close` exit 0 |
+| `milestone` | ① 派 **Auditor**（可选，语义审计；至少运行 `audit`）；② `audit` 无 problems；③ `milestone-close` 写 `MILESTONES.md`（`config.archive_on_milestone_close: true` 时自动归档，等价 `--archive`；用户要求归档也可显式加 `--archive`，归档 `phases/` → `archive/milestone-<日期或版本>/`（`--version <X.Y|X.Y.Z>` 可版本化；未决项默认拦截、`--allow-open-items` 放行）；归档后 `audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 仍同时扫描 `archive/`）；④ 更新 STATE → `done`（或开新里程碑 `discuss`） | `MILESTONES.md`（+ 归档目录） | `audit` exit 0；`milestone-close` exit 0 |
 | `done` | 全部完成；可给最终 Ship 总结 / `health` 概览 | — | — |
 
 ## full 专属门禁摘要
@@ -66,7 +66,7 @@ STATE 步骤枚举：`discuss | plan | execute | verify | ship | milestone | don
 2. **PlanChecker + VALIDATION**：`plan_check: true`（默认）时 Planner 草案须经 PlanChecker 复核，结论写 `XX-VALIDATION.md`（轮次 / 复核人 / 检查项 / 问题 / 修订 / 结论），最多 `plan_check_rounds` 轮（默认 2，0 = 仅 1 次）；用尽仍 fail → 停下向用户列问题，不进 execute。
 3. **wave 并行**：execute 按依赖分层成 wave，`wave_parallel: true`（默认）且同波 ≥2 任务时，同一条消息并行派多个 Executor；长任务用后台 + `TaskOutput` 取回；SUMMARY 记录每个 wave 的任务与结果。
 4. **覆盖感知 UAT**：`verify` 用 `verify-collect` 筛出 `方式=human` 或 `结果!=pass` 的项才交用户（`uat_mode: "coverage-aware"`，默认）；`uat_mode: "all"` 则全部验收项都问。粒度不变：**1 问 = 1 条**验收项、一次最多 2 条、多条分轮，禁止合并成「是否验收通过」。提问与面向用户的汇报用内置 caveman 文风：一句说清确认什么再问「通过吗？」，不堆命令、配置键与内部黑话（细则见 `references/caveman.md`，默认启用、无需外部 skill）
-5. **audit + milestone-close**：里程碑收尾必须 `audit` exit 0（一致性审计无 problems）且 `milestone-close` exit 0；后者追加 `MILESTONES.md` 一节，`--archive` 把 `phases/` 移到 `archive/milestone-<YYYY-MM-DD>/`，`--dry-run` 只报告不写盘。
+5. **audit + milestone-close**：里程碑收尾必须 `audit` exit 0（一致性审计无 problems）且 `milestone-close` exit 0；后者追加 `MILESTONES.md` 一节，未决项默认拦截、`--allow-open-items` 放行；`--archive`（或 `config.archive_on_milestone_close: true` 自动归档）把 `phases/` 移到 `archive/milestone-<YYYY-MM-DD>/`，`--version <X.Y|X.Y.Z>` 版本化归档目录（归档排除哨兵目录），`--dry-run` 只报告不写盘。
 
 ## config 摘要（`.planning/config.json`，可选；缺省即默认）
 
@@ -97,7 +97,7 @@ STATE 步骤枚举：`discuss | plan | execute | verify | ship | milestone | don
 | `verify-fingerprint` | 为当前阶段生成可粘贴的 VERIFICATION 指纹行（覆盖全部 SUMMARY 与其「改动文件」）；Verifier 结束时粘贴，供 `audit` stale 重查 |
 | `audit` | 一致性审计（只读）：根文件 / STATE / 已完成阶段的 CONTEXT、PLAN、SUMMARY、UAT 齐备性 / 需求闭环 / ROADMAP 与阶段目录对齐；缺 `XX-VERIFICATION.md` 只 warning（UAT 仍必需）；同时扫 `phases/` 与 `archive/` |
 | `health` | 只读概览：当前阶段与步骤、各阶段产物完成矩阵、需求统计、config 摘要、`MILESTONES.md` 记录数 |
-| `milestone-close` | 里程碑收尾：校验所有阶段=完成、所有需求∈{完成, 取消} → 追加 `MILESTONES.md` 一节；`--archive` 归档 `phases/`；`--dry-run` 只报告 |
+| `milestone-close` | 里程碑收尾：校验所有阶段=完成、所有需求∈{完成, 取消} → 追加 `MILESTONES.md` 一节；`--archive` 归档 `phases/`；`--version <X.Y|X.Y.Z>` 版本化归档；未决项默认拦截、`--allow-open-items` 放行；`--dry-run` 只报告 |
 
 ```bash
 node scripts/gsd.mjs init-check      [--root <项目根>] [--json]
@@ -109,7 +109,7 @@ node scripts/gsd.mjs verify-collect  [--root <项目根>] [--json]
 node scripts/gsd.mjs verify-fingerprint [--root <项目根>] [--json]
 node scripts/gsd.mjs audit           [--root <项目根>] [--json]
 node scripts/gsd.mjs health          [--root <项目根>] [--json]
-node scripts/gsd.mjs milestone-close [--root <项目根>] [--json] [--archive] [--dry-run]
+node scripts/gsd.mjs milestone-close [--root <项目根>] [--json] [--archive] [--version <X.Y|X.Y.Z>] [--allow-open-items] [--dry-run]
 ```
 
 - 通用参数：`--root <dir>`（默认当前目录）、`--json`（机器可读）、`--help`（帮助，exit 0）；未知命令 → exit 2。
