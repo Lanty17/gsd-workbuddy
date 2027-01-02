@@ -15,7 +15,7 @@ visibility: "public"
 
 把 GSD 核心循环配上质量门禁落到 WorkBuddy：**初始化 → Discuss → Plan → Execute → Verify**（Ship 可选）→ **Milestone**。状态全部在项目根目录 `.planning/`，换会话可恢复。
 
-> **显式触发硬规则**：收到用户 `@skill` 引用或显式点选本技能（含点名本档 / 说 gsd）时，第一步必须先调用 `Skill` 工具加载本技能，再跑状态检测（运行 `node scripts/gsd.mjs next --root <项目根>` 或读 `STATE.md`）并按本流程落盘；不得用 `Read` 读 SKILL.md 代替，不得只凭旧上下文直接回答或只口头分析。
+> **显式触发硬规则**：收到用户 `@skill` 引用或显式点选本技能（含点名本档 / 说 gsd）时，第一步必须先调用 `Skill` 工具加载本技能，再跑状态检测（运行 `node <skill目录>/scripts/gsd.mjs next --root <项目根>` 或读 `STATE.md`）并按本流程落盘；不得用 `Read` 读 SKILL.md 代替，不得只凭旧上下文直接回答或只口头分析。
 
 本 skill 的全部资源都在本目录下，按需读取：
 
@@ -41,7 +41,7 @@ visibility: "public"
 
 ## 流程路由
 
-进入 skill 后先做状态检测（或运行 `node scripts/gsd.mjs next --root <项目根>`）：
+进入 skill 后先做状态检测（或运行 `node <skill目录>/scripts/gsd.mjs next --root <项目根>`）：
 
 | 现状 | 动作 |
 |---|---|
@@ -84,7 +84,7 @@ STATE 步骤枚举：`discuss | plan | execute | verify | ship | milestone | don
 | `archive_on_milestone_close` | `false` | `true` = `milestone-close` 自动归档（等价 `--archive`） |
 | `ui_phase` | `false` | 为 `true` 时 discuss 必须产出 `XX-UI-SPEC.md`；`false` 且无界面工作时不要求 |
 
-文件缺失 = 全部默认值；未知键 → warning（向前兼容）；类型 / 枚举 / 范围错 → problem（exit 1）。完整表格与规则见 `references/config.md`，自检用 `node scripts/gsd.mjs config-check`。
+文件缺失 = 全部默认值；未知键 → warning（向前兼容）；类型 / 枚举 / 范围错 → problem（exit 1）。完整表格与规则见 `references/config.md`，自检用 `node <skill目录>/scripts/gsd.mjs config-check`。
 
 ## 脚本（10 命令）
 
@@ -102,17 +102,19 @@ STATE 步骤枚举：`discuss | plan | execute | verify | ship | milestone | don
 | `milestone-close` | 里程碑收尾：校验所有阶段=完成、所有需求∈{完成, 取消} → 追加 `MILESTONES.md` 一节；`--archive` 归档 `phases/`；`--version <X.Y|X.Y.Z>` 版本化归档；未决项默认拦截、`--allow-open-items` 放行；`--dry-run` 只报告 |
 
 ```bash
-node scripts/gsd.mjs init-check      [--root <项目根>] [--json]
-node scripts/gsd.mjs state-check     [--root <项目根>] [--json]
-node scripts/gsd.mjs next            [--root <项目根>] [--json]
-node scripts/gsd.mjs config-check    [--root <项目根>] [--json]
-node scripts/gsd.mjs coverage        [--root <项目根>] [--json]
-node scripts/gsd.mjs verify-collect  [--root <项目根>] [--json]
-node scripts/gsd.mjs verify-fingerprint [--root <项目根>] [--json]
-node scripts/gsd.mjs audit           [--root <项目根>] [--json]
-node scripts/gsd.mjs health          [--root <项目根>] [--json]
-node scripts/gsd.mjs milestone-close [--root <项目根>] [--json] [--archive] [--version <X.Y|X.Y.Z>] [--allow-open-items] [--dry-run]
+node <skill目录>/scripts/gsd.mjs init-check      [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs state-check     [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs next            [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs config-check    [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs coverage        [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs verify-collect  [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs verify-fingerprint [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs audit           [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs health          [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs milestone-close [--root <项目根>] [--json] [--archive] [--version <X.Y|X.Y.Z>] [--allow-open-items] [--dry-run]
 ```
+
+`<skill目录>` 指本 skill 的安装目录（如 `~/.workbuddy/skills/gsd-full`）或仓库源码目录（`skill/gsd-full`）；也可先 `cd` 到 skill 目录再执行相对路径命令。
 
 - 通用参数：`--root <dir>`（默认当前目录）、`--json`（机器可读）、`--help`（帮助，exit 0）；未知命令 → exit 2。
 - 退出码：`0` 通过 / 可用；`1` 校验发现问题（输出问题列表）；`2` 用法或环境错误（如没有 `.planning/`）。

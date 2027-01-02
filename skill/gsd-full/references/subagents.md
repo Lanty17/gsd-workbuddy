@@ -161,7 +161,7 @@ Markdown 表格，表头固定：
 2. 决策落实：每条 CONTEXT 决策是否在产物 / 交付物中体现，有无反向做法
 3. 阶段产物一致：ROADMAP 状态、SUMMARY 改动、VERIFICATION 结论、UAT 结论、REQ 状态彼此有无矛盾
 4. 跨阶段：有无重复劳动、范围漂移、未登记的遗留问题
-不做的事：不改文件；不写 .planning/；不跑破坏性命令；不代替 `audit` 脚本（主会话仍须跑 `node scripts/gsd.mjs audit --root .`）。
+不做的事：不改文件；不写 .planning/；不跑破坏性命令；不代替 `audit` 脚本（主会话仍须跑 `node <skill目录>/scripts/gsd.mjs audit --root .`）。
 输出（返回文本，按此结构）：
 | 核查项 | 依据（路径:行号 / 产物） | 结论 | 缺口 / 风险 |
 ## 缺口

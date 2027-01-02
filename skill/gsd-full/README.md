@@ -61,17 +61,17 @@ gsd-full/
 ## 校验脚本（10 命令）
 
 ```bash
-node scripts/gsd.mjs --help
-node scripts/gsd.mjs init-check      --root <项目根>
-node scripts/gsd.mjs state-check     --root <项目根>
-node scripts/gsd.mjs next            --root <项目根> --json
-node scripts/gsd.mjs config-check    --root <项目根>
-node scripts/gsd.mjs coverage        --root <项目根>
-node scripts/gsd.mjs verify-collect  --root <项目根>
-node scripts/gsd.mjs verify-fingerprint --root <项目根>
-node scripts/gsd.mjs audit           --root <项目根>
-node scripts/gsd.mjs health          --root <项目根>
-node scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--version <X.Y|X.Y.Z>] [--allow-open-items] [--dry-run]
+node <skill目录>/scripts/gsd.mjs --help
+node <skill目录>/scripts/gsd.mjs init-check      --root <项目根>
+node <skill目录>/scripts/gsd.mjs state-check     --root <项目根>
+node <skill目录>/scripts/gsd.mjs next            --root <项目根> --json
+node <skill目录>/scripts/gsd.mjs config-check    --root <项目根>
+node <skill目录>/scripts/gsd.mjs coverage        --root <项目根>
+node <skill目录>/scripts/gsd.mjs verify-collect  --root <项目根>
+node <skill目录>/scripts/gsd.mjs verify-fingerprint --root <项目根>
+node <skill目录>/scripts/gsd.mjs audit           --root <项目根>
+node <skill目录>/scripts/gsd.mjs health          --root <项目根>
+node <skill目录>/scripts/gsd.mjs milestone-close --root <项目根> [--archive] [--version <X.Y|X.Y.Z>] [--allow-open-items] [--dry-run]
 ```
 
 | 命令 | 参数 | 作用 |

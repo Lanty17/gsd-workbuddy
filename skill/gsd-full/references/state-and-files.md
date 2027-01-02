@@ -162,7 +162,7 @@
 
 ## 脚本命令（9 个）
 
-通用调用：`node scripts/gsd.mjs <command> [--root <dir>] [--json] [--help]`（零依赖，仅 `node:fs` / `node:path`，Node 18+）。
+通用调用：`node <skill目录>/scripts/gsd.mjs <command> [--root <dir>] [--json] [--help]`（零依赖，仅 `node:fs` / `node:path`，Node 18+）。
 
 | 命令 | 作用 | 退出码 |
 |---|---|---|
@@ -186,14 +186,14 @@
 常用调用位置（详见 `loop.md`）：
 
 ```bash
-node scripts/gsd.mjs init-check  --root <项目根>     # 初始化后
-node scripts/gsd.mjs config-check --root <项目根>    # 改过 config.json 后
-node scripts/gsd.mjs verify-collect --root <项目根>  # verify 收集待确认项
-node scripts/gsd.mjs coverage --root <项目根>        # 需求闭环追踪
-node scripts/gsd.mjs audit --root .                  # milestone 前，须 exit 0
-node scripts/gsd.mjs milestone-close --root . --dry-run
-node scripts/gsd.mjs milestone-close --root . --archive
-node scripts/gsd.mjs health --root .                 # done 概览
+node <skill目录>/scripts/gsd.mjs init-check  --root <项目根>     # 初始化后
+node <skill目录>/scripts/gsd.mjs config-check --root <项目根>    # 改过 config.json 后
+node <skill目录>/scripts/gsd.mjs verify-collect --root <项目根>  # verify 收集待确认项
+node <skill目录>/scripts/gsd.mjs coverage --root <项目根>        # 需求闭环追踪
+node <skill目录>/scripts/gsd.mjs audit --root .                  # milestone 前，须 exit 0
+node <skill目录>/scripts/gsd.mjs milestone-close --root . --dry-run
+node <skill目录>/scripts/gsd.mjs milestone-close --root . --archive
+node <skill目录>/scripts/gsd.mjs health --root .                 # done 概览
 ```
 
 ## 写 / 改 `.planning/` 的纪律

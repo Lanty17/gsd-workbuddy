@@ -69,12 +69,12 @@
 ## 脚本用法
 
 ```bash
-node scripts/gsd.mjs init-check  [--root <项目根>] [--json]   # .planning 结构与根文件校验
-node scripts/gsd.mjs state-check [--root <项目根>] [--json]   # STATE 必填字段 / 步骤 / 阶段目录
-node scripts/gsd.mjs next        [--root <项目根>] [--json]   # 输出当前状态与建议下一步
+node <skill目录>/scripts/gsd.mjs init-check  [--root <项目根>] [--json]   # .planning 结构与根文件校验
+node <skill目录>/scripts/gsd.mjs state-check [--root <项目根>] [--json]   # STATE 必填字段 / 步骤 / 阶段目录
+node <skill目录>/scripts/gsd.mjs next        [--root <项目根>] [--json]   # 输出当前状态与建议下一步
 ```
 
 - `--root` 默认当前目录；`--json` 输出机器可读 JSON；`-h/--help` 看帮助。
 - 退出码：`0` 通过 / 可用；`1` 校验有问题（输出 problems 列表）；`2` 环境 / 用法错误。
-- `state-check` 的 problems 为硬问题（缺字段 / 步骤非法 / 阶段目录缺失(非 discuss)）；warnings 为提醒（缺小节 / ROADMAP 无对应行 / 讨论阶段目录未建）。
+- `state-check` 的 problems 为硬问题（缺字段 / 步骤非法 / 阶段目录缺失(非 discuss)）；warnings 为提醒（缺小节 / ROADMAP 无对应行 / 讨论阶段目录未建 / 本步骤缺产物，不阻断，exit 0）。
 - 脚本不可用时（无 Node）按上面的字段清单人工检查，流程不因此卡住。

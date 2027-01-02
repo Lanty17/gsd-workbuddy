@@ -49,7 +49,7 @@
 ## 3. `config-check` 用法与输出
 
 ```bash
-node scripts/gsd.mjs config-check [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs config-check [--root <项目根>] [--json]
 ```
 
 - `--root`：项目根（含 `.planning/`），省略 = 当前工作目录。
@@ -59,7 +59,7 @@ node scripts/gsd.mjs config-check [--root <项目根>] [--json]
 示例（文件缺失）：
 
 ```
-$ node scripts/gsd.mjs config-check --root .
+$ node <skill目录>/scripts/gsd.mjs config-check --root .
 [gsd config-check] 项目根：<项目根>
 config.json：不存在（使用默认值）
 结论：通过
@@ -80,7 +80,7 @@ exit `0`。
 示例（未知键 + 合法值，假设文件里写了 `research: "off"` 与 `telemetry`）：
 
 ```
-$ node scripts/gsd.mjs config-check
+$ node <skill目录>/scripts/gsd.mjs config-check
 [gsd config-check] 项目根：<项目根>
 config.json：<项目根>/.planning/config.json
 结论：通过
@@ -103,7 +103,7 @@ exit `0`。
 示例（非法值）：
 
 ```
-$ node scripts/gsd.mjs config-check
+$ node <skill目录>/scripts/gsd.mjs config-check
 [gsd config-check] 项目根：<项目根>
 config.json：<项目根>/.planning/config.json
 结论：未通过

@@ -8,15 +8,18 @@
 ## 继续（含换会话）
 
 1. 读 `.planning/STATE.md` → `.planning/ROADMAP.md` → 当前阶段目录里的 CONTEXT / PLAN / SUMMARY 等。
-2. 跑 `node scripts/gsd.mjs next --root <项目根>` 与 `state-check`（缺失字段 / 产物会提示）。
+2. 跑 `node <skill目录>/scripts/gsd.mjs next --root <项目根>` 与 `state-check`（缺失字段 / 产物会提示）。
 3. 核对磁盘与 STATE：不一致时**以磁盘产物为准**修 STATE，再接着做当前步骤。
 4. 永远以 `.planning/` 为准，不依赖聊天记录 / 记忆。
+5. 重进 `execute` 按上述断点恢复核对（SUMMARY 存在即跳过；有改动缺 SUMMARY 停下确认「续做 / 重做 / 作废」并留痕，不硬编）；重进 `verify` / UAT 按断点续问：读已有 `XX-UAT.md`，跳过已 pass 项，从第一条未完成项续问、失败记录保留不删改（1 问 = 1 条、一次 ≤2 条不变）。
 
 ## 常见故障
 
 | 现象 | 处理 |
 |---|---|
 | STATE 与磁盘产物不一致 | 以磁盘产物为准修 STATE（如 CONTEXT 已写但步骤还是 discuss → 改为 plan） |
+| 会话中断后重进 execute | 按 loop.md §3 断点恢复核对：SUMMARY 存在即跳过；有改动缺 SUMMARY 停下确认「续做 / 重做 / 作废」并记入 STATE「关键决策」，不硬编 |
+| 会话中断后重进 verify / UAT | UAT 断点续问：读已有 `XX-UAT.md`，跳过已 pass 项，从第一条未完成项（无结果或「不通过」）续问；1 问 = 1 条、一次 ≤2 条不变；失败记录保留不删改，修复后重新确认该条 |
 | `next` 提示缺某产物 | 按对应模板补写（不要跳过门禁） |
 | 验收失败 | 写进 UAT 备注 → 回 Plan 建修复任务或 Execute 修 → 重验，直到通过 |
 | 子代理失败 / 超时 / 跑偏 | 缩小任务重派，或主会话接手；检查它没有越界改文件 |

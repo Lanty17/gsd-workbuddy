@@ -20,7 +20,7 @@ Phase XX: discuss → plan → execute → verify →（可选 ship）→ 下一
    - `REQUIREMENTS.md`：编号需求（`<域>-01`），状态：待做 / 进行中 / 完成 / 取消
    - `ROADMAP.md`：2～4 个阶段，状态：待做 / 进行中 / 完成；每阶段一句话目标 + 可验证验收标准
    - `STATE.md`：当前阶段 `01`，当前步骤 `discuss`
-4. 可选：`node scripts/gsd.mjs init-check --root <项目根>` 自检。
+4. 可选：`node <skill目录>/scripts/gsd.mjs init-check --root <项目根>` 自检。
 5. 把路线图摘要给用户，等确认后进入 Phase 01 的 discuss。
 
 ## 1. Discuss（讨论）
@@ -56,6 +56,8 @@ Phase XX: discuss → plan → execute → verify →（可选 ship）→ 下一
 
 ## 3. Execute（执行）
 
+**断点恢复（进入 execute 先核对）**：逐个 plan 核对阶段目录——`XX-NN-SUMMARY.md` 已存在 → 该 plan 视为已完成，跳过不重派；有改动（文件已改 / Executor 已跑）但缺 SUMMARY → **停下确认**：由用户明示选「续做 / 重做 / 作废」并记入 STATE「关键决策」，不硬编（与 full 档口径对齐，不引入脚本参数）
+
 1. 按 PLAN 依赖顺序执行；**按 PLAN 的「执行方式」派子代理**（可并行的 Executor 同一条消息发出；场景表与例外理由见 `subagents.md`）。计划里判定要派而实际没派的，在 `XX-01-SUMMARY.md` 的「子代理」一行写清原因。
 2. 子代理只做任务本身，**不写 `.planning/` 状态文件**；主会话汇总结果、写 SUMMARY、更新 STATE。
 3. 每个任务完成后更新 `STATE.md` 的「已完成」；任务失败或阻塞：记录现象 → 停下或修 → 不硬编。
@@ -74,11 +76,12 @@ Phase XX: discuss → plan → execute → verify →（可选 ship）→ 下一
    每条给结果 `pass | fail | gap` 与证据（命令输出 / 文件路径）；有 gap 列出建议修复任务。
 2. 自检有 `fail` / `gap` → 回 Plan / Execute 建修复任务并执行，再重验。
 3. **用户验收**（硬粒度，不许合并）：
-   - 先整理验收项清单：取 ROADMAP 阶段验收标准 + PLAN 中各任务的验收（同类合并后通常 3～6 条）
+   - 先整理验收项清单：取 ROADMAP 阶段验收标准 + PLAN 中各任务的验收（去重归类，仍逐条列出，不合并验收项；通常 3～6 条）
    - **一条验收项 = 一个 `AskUserQuestion` 问题**：`question` 按 `references/caveman.md` 写：一句说清确认什么 + 最关键 1 条实测结果 + 「通过吗？」，一问 ≤2 句；`header` 用 ≤12 字短标签；选项给「通过 / 不通过」（补充说明走 Other）
    - **一次最多 2 条**；清单超过 2 条就分多轮问完，全部问完再写 UAT 结论
    - 禁止把多条验收项合成一句「是否验收通过」；禁止用总结性问句代替逐条确认
-4. 写 `XX-UAT.md`（模板 `templates/UAT.md`）：**每条验收项占一行**（与提问一一对应），结果 `pass` 或问题描述。
+   - **断点续问**：中断后重进 UAT，先读已有 `XX-UAT.md`，跳过已 pass 项，从第一条未完成项（无结果或「不通过」）续问；1 问 = 1 条、一次 ≤2 条不变；失败记录保留不删改，修复后重新确认该条
+4. 写 `XX-UAT.md`（模板 `templates/UAT.md`）：**每条验收项占一行**（与提问一一对应），结果 `pass` 或问题描述；**每问完一条立即写一行（逐行即断点）**。
 5. 有失败项：记录问题 → 回 Plan / Execute 修 → 重新验收，直到通过。
 6. 全部通过：`ROADMAP.md` 阶段状态改为「完成」；`REQUIREMENTS.md` 中已交付的需求置「完成」；`STATE.md` 当前阶段改为下一阶段、步骤 `discuss`（若无下一阶段则步骤 `done`）。收尾后**主动建议用户 `/clear` 或新开会话**（新会话说「gsd-standard 继续」即可接着上一步做），不在同一会话连跑多个阶段——主会话历史越厚，每请求的上下文开销越大。
 
@@ -100,6 +103,7 @@ Phase XX: discuss → plan → execute → verify →（可选 ship）→ 下一
 |---|---|
 | 规划完发现决策缺失 / 矛盾 | 回 Discuss 补 CONTEXT |
 | 执行中发现设计错了 | 停下 → 改 CONTEXT / PLAN（记原因）→ 重做受影响任务 → 重新验证 |
-| 验收失败 | 记问题 → 回 Plan / Execute 修复 → 重验 |
+| 会话中断后重进 execute | 逐个 plan 核对阶段目录：SUMMARY 存在即跳过、视为已完成不重派；有改动缺 SUMMARY → 停下确认「续做 / 重做 / 作废」并记入 STATE「关键决策」，不硬编；详见 recovery.md §2 |
+| 验收失败 | 记问题 → 回 Plan / Execute 修复 → 重验；断点续问：跳过已 pass 项从第一条未完成项续问，失败记录保留不删改、修复后重新确认该条（1 问 = 1 条、一次 ≤2 条不变） |
 | 子代理失败 / 超时 | 缩小任务重派，或主会话接手 |
 | 用户中途改需求 | 先改 REQUIREMENTS / ROADMAP，再评估受影响阶段与任务 |

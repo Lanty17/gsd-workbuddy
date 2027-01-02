@@ -235,6 +235,33 @@ group('组 4 gsd-standard 脚本：3 命令 / 退出码 / --json', () => {
     /* 留空 */
   }
   check('standard next --json 可解析且含 exitCode', !!(parsed && typeof parsed.exitCode === 'number' && parsed.exitCode === 0));
+
+  // 本步骤缺产物纳入 state-check warnings（不阻断，向后兼容）
+  const scFull = runNode(S, ['state-check', '--root', fxStd, '--json']);
+  let scFullJson = null;
+  try { scFullJson = JSON.parse(scFull.stdout); } catch { /* 留空 */ }
+  eq('standard state-check @完整 fixture --json 退出码', scFull.code, 0);
+  check('standard state-check @完整 fixture 无「缺少产物」提醒', !!(scFullJson && scFullJson.exitCode === 0 && !scFullJson.warnings.some((w) => w.includes('缺少产物'))));
+
+  const fxVerifyGap = fixtureComplete();
+  const phVerifyGap = join(fxVerifyGap, '.planning', 'phases', '01-demo');
+  rmSync(join(phVerifyGap, '01-UAT.md'));
+  rmSync(join(phVerifyGap, '01-VERIFICATION.md'));
+  write(join(fxVerifyGap, '.planning', 'STATE.md'), stateMd('verify'));
+  const scGap = runNode(S, ['state-check', '--root', fxVerifyGap, '--json']);
+  let scGapJson = null;
+  try { scGapJson = JSON.parse(scGap.stdout); } catch { /* 留空 */ }
+  eq('standard state-check 缺 verify 产物退出码', scGap.code, 0);
+  check('standard state-check 缺 verify 产物 exitCode/problems', !!(scGapJson && scGapJson.exitCode === 0 && scGapJson.problems.length === 0));
+  check('standard state-check 缺 verify 产物 warnings 含两文件名', !!(scGapJson && scGapJson.warnings.some((w) => w.includes('01-VERIFICATION.md') && w.includes('01-UAT.md'))));
+
+  const discussNoDir = mkTemp('gsd-discuss-nodir-');
+  write(join(discussNoDir, '.planning', 'STATE.md'), stateMd('discuss'));
+  const scDiscuss = runNode(S, ['state-check', '--root', discussNoDir, '--json']);
+  let scDiscussJson = null;
+  try { scDiscussJson = JSON.parse(scDiscuss.stdout); } catch { /* 留空 */ }
+  eq('standard state-check discuss 未建目录退出码', scDiscuss.code, 0);
+  check('standard state-check discuss 未建目录 warnings 含目录未建与 01-CONTEXT.md', !!(scDiscussJson && scDiscussJson.exitCode === 0 && scDiscussJson.warnings.some((w) => w.includes('目录尚未创建')) && scDiscussJson.warnings.some((w) => w.includes('01-CONTEXT.md'))));
 });
 
 // ---------- group 5: full script ----------
@@ -584,7 +611,7 @@ group('组 7 显式触发链：硬规则与 done 路由三档一致', () => {
     if (tier === 'min') {
       check('gsd-min 硬规则状态检测口径', md.includes('读 `.planning/STATE.md` 核对现状'));
     } else {
-      check(`gsd-${tier} 硬规则状态检测口径`, md.includes('运行 `node scripts/gsd.mjs next --root <项目根>` 或读 `STATE.md`'));
+      check(`gsd-${tier} 硬规则状态检测口径`, md.includes('运行 `node <skill目录>/scripts/gsd.mjs next --root <项目根>` 或读 `STATE.md`'));
     }
   }
 });

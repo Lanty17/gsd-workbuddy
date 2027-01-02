@@ -40,7 +40,7 @@ const CONFIG_RULES = {
 const HELP = `gsd (full) — GSD full-tier validation helper
 
 用法:
-  node scripts/gsd.mjs <command> [options]
+  node <skill目录>/scripts/gsd.mjs <command> [options]
 
 命令:
   init-check       校验 .planning/ 结构：根四件套、目标 / 需求表 / 阶段表、STATE 关键字段；config.json 存在时一并校验
@@ -1349,7 +1349,7 @@ function main() {
     args = parseArgs(process.argv.slice(2));
   } catch (e) {
     console.error(`[gsd] ${e.message}`);
-    console.error('运行 node scripts/gsd.mjs --help 查看用法');
+    console.error('运行 node <skill目录>/scripts/gsd.mjs --help 查看用法');
     process.exit(2);
   }
   if (args.help) {
@@ -1375,7 +1375,7 @@ function main() {
   const fn = commands[args.command];
   if (!fn) {
     console.error(`[gsd] 未知命令：${args.command}`);
-    console.error('运行 node scripts/gsd.mjs --help 查看用法');
+    console.error('运行 node <skill目录>/scripts/gsd.mjs --help 查看用法');
     process.exit(2);
   }
   const root = resolve(args.root);

@@ -15,7 +15,7 @@ visibility: "public"
 
 把 GSD 核心循环落到 WorkBuddy：**初始化 → Discuss → Plan → Execute → Verify**（Ship 可选）。状态全部在项目根目录 `.planning/`，换会话可恢复。
 
-> **显式触发硬规则**：收到用户 `@skill` 引用或显式点选本技能（含点名本档 / 说 gsd）时，第一步必须先调用 `Skill` 工具加载本技能，再跑状态检测（运行 `node scripts/gsd.mjs next --root <项目根>` 或读 `STATE.md`）并按本流程落盘；不得用 `Read` 读 SKILL.md 代替，不得只凭旧上下文直接回答或只口头分析。
+> **显式触发硬规则**：收到用户 `@skill` 引用或显式点选本技能（含点名本档 / 说 gsd）时，第一步必须先调用 `Skill` 工具加载本技能，再跑状态检测（运行 `node <skill目录>/scripts/gsd.mjs next --root <项目根>` 或读 `STATE.md`）并按本流程落盘；不得用 `Read` 读 SKILL.md 代替，不得只凭旧上下文直接回答或只口头分析。
 
 本 skill 的全部资源都在本目录下，按需读取：
 
@@ -40,7 +40,7 @@ visibility: "public"
 
 ## 流程路由
 
-进入 skill 后先做状态检测（或运行 `node scripts/gsd.mjs next --root <项目根>`）：
+进入 skill 后先做状态检测（或运行 `node <skill目录>/scripts/gsd.mjs next --root <项目根>`）：
 
 | 现状 | 动作 |
 |---|---|
@@ -61,10 +61,12 @@ visibility: "public"
 ## 脚本（校验三件套）
 
 ```bash
-node scripts/gsd.mjs init-check  [--root <项目根>] [--json]
-node scripts/gsd.mjs state-check [--root <项目根>] [--json]
-node scripts/gsd.mjs next        [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs init-check  [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs state-check [--root <项目根>] [--json]
+node <skill目录>/scripts/gsd.mjs next        [--root <项目根>] [--json]
 ```
+
+`<skill目录>` 指本 skill 的安装目录（如 `~/.workbuddy/skills/gsd-standard`）或仓库源码目录（`skill/gsd-standard`）；也可先 `cd` 到 skill 目录再执行相对路径命令。
 
 - 退出码：`0` 通过；`1` 校验发现问题（输出问题列表）；`2` 用法 / 环境错误（如没有 `.planning/`）。
 - 步骤开始与收尾各跑一次（如 `state-check`、`next`）；脚本不可用（无 Node）时按 `state-and-files.md` 的字段清单人工检查，不要卡住流程。

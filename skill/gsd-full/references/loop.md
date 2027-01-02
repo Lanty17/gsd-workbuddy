@@ -14,11 +14,11 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
 - 每完成一步立即更新 `STATE.md`（当前阶段、当前步骤、已完成、下一步）；不要攒到最后。
 - 顺流推进不跳步；失败回到前一步修（见文末「失败回退速查」）。
 - 不擅自 `git commit` / `git push`；默认用中文沟通、写产物。
-- 每步开工前可跑 `node scripts/gsd.mjs next --root <项目根>` 看当前步骤、缺失产物与下一步建议。
+- 每步开工前可跑 `node <skill目录>/scripts/gsd.mjs next --root <项目根>` 看当前步骤、缺失产物与下一步建议。
 
 ## 0. 初始化（项目根无 `.planning/`）
 
-1. **读现状**：README、目录结构、已有代码 / 文档 / 测试；若存在 `.planning/config.json`（断点重启或预置），先读它——**文件缺失 = 全部默认值**，不要因此报错；也可跑 `node scripts/gsd.mjs config-check --root <项目根>` 看校验结果。不要空手提问。
+1. **读现状**：README、目录结构、已有代码 / 文档 / 测试；若存在 `.planning/config.json`（断点重启或预置），先读它——**文件缺失 = 全部默认值**，不要因此报错；也可跑 `node <skill目录>/scripts/gsd.mjs config-check --root <项目根>` 看校验结果。不要空手提问。
 2. **提问**：`AskUserQuestion` ≤3 个关键问题：要做什么、边界 / 不做什么、技术约束（含是否需要里程碑收尾）。能查清的不问。
 3. **写根四件套**（模板目录 `../templates/`）：
    - `PROJECT.md`：目标、范围、约束、成功标准
@@ -26,7 +26,7 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
    - `ROADMAP.md`：2～4 个阶段，状态：待做 / 进行中 / 完成；每阶段一句话目标 + 可验证验收标准
    - `STATE.md`：当前阶段 `01`，当前步骤 `discuss`，必填三字段 + 四小节
    - 可选：按 `../templates/config.json` 写 `.planning/config.json`（不写就是默认；写入时 9 键取值见 `config.md`）。
-4. **门禁**：`node scripts/gsd.mjs init-check --root <项目根>` 必须 exit 0（`config.json` 存在时同时校验，问题计入 problems，修复后重跑）。
+4. **门禁**：`node <skill目录>/scripts/gsd.mjs init-check --root <项目根>` 必须 exit 0（`config.json` 存在时同时校验，问题计入 problems，修复后重跑）。
 5. **路线图确认**：把路线图摘要给用户，等确认后进入 Phase 01 的 discuss。
 
 ## 1. Discuss（讨论）
@@ -97,7 +97,7 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
    - ② **修复计划**：回 Plan 写 gap-closure 修复计划，编号续 `XX-02-PLAN.md`（只含缺口任务，照常过 10 条自检）；
    - ③ **执行缺口**：execute 只跑缺口任务（即 `--gaps-only` 语义：只执行 `XX-02-PLAN.md` 中的缺口任务，不动已 pass 部分；纯执行纪律，不加脚本参数、不加 config 键）→ 重跑 Verifier 重新验证。
    - 不要带着 fail / gap 进 UAT 结论。
-3. **收集待确认项**：运行 `node scripts/gsd.mjs verify-collect --root <项目根>`，得到待用户确认的编号清单。脚本读取 `config.uat_mode`：`coverage-aware`（默认）只筛出 `方式=human` 或 `结果!=pass` 的项，`all` 时列出全部核查项（文本输出只列检查项 / 总计；`--json` 的 `info.uatMode` 为当前 `uat_mode`）；文件缺失 / 表头不符会 exit 1。
+3. **收集待确认项**：运行 `node <skill目录>/scripts/gsd.mjs verify-collect --root <项目根>`，得到待用户确认的编号清单。脚本读取 `config.uat_mode`：`coverage-aware`（默认）只筛出 `方式=human` 或 `结果!=pass` 的项，`all` 时列出全部核查项（文本输出只列检查项 / 总计；`--json` 的 `info.uatMode` 为当前 `uat_mode`）；文件缺失 / 表头不符会 exit 1。
 4. **按 `config.uat_mode` 决定问什么**（默认 `coverage-aware`）：
    - `coverage-aware` → 只把 `方式=human` 或 `结果!=pass` 的项交用户确认（`auto` 且 `pass` 的项直接采信 VERIFICATION 证据，不再逐条问）。
    - `all` → 全部验收项都问（`verify-collect` 已列出全部核查项）。
@@ -135,8 +135,8 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
 ## 6. Milestone（里程碑收尾）
 
 1. **可选 Auditor（语义审计）**：派 **Auditor** 子代理（只读，prompt 见 `subagents.md`）对照 REQUIREMENTS / CONTEXT / ROADMAP 与全部产物，找漏项 / 矛盾 / 需求未闭环；主会话把结论记入 `MILESTONES.md` 对应小节或 STATE「未决问题」。至少必须跑第 2 步脚本。
-2. **一致性审计**：运行 `node scripts/gsd.mjs audit --root .`，必须 **exit 0**。exit 1 时按 problems 修正产物 / 补验证 / 修需求状态后重跑；warning 可记录但不必阻断（gap、已完成阶段缺 VERIFICATION 都记 warning）。
-3. **关闭里程碑**：运行 `node scripts/gsd.mjs milestone-close --root .`
+2. **一致性审计**：运行 `node <skill目录>/scripts/gsd.mjs audit --root .`，必须 **exit 0**。exit 1 时按 problems 修正产物 / 补验证 / 修需求状态后重跑；warning 可记录但不必阻断（gap、已完成阶段缺 VERIFICATION 都记 warning）。
+3. **关闭里程碑**：运行 `node <skill目录>/scripts/gsd.mjs milestone-close --root .`
    - 前置校验：所有阶段状态=完成、所有需求状态 ∈ {完成, 取消}；否则 exit 1 且不写盘 → 回对应阶段补齐。
    - 可先加 `--dry-run` 看将写入 / 将归档的内容，再正式执行。
    - **归档**：`config.archive_on_milestone_close: true` 时 `milestone-close` **自动归档**（等价 `--archive`，无需显式加参数）；用户要求归档时也可显式加 `--archive`。归档后 `.planning/phases/` 下的阶段目录移入 `.planning/archive/milestone-<YYYY-MM-DD>/`。
@@ -149,7 +149,7 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
 ## 7. Done（收尾）
 
 1. 输出总结：已完成阶段、需求完成 / 取消统计、关键决策、遗留问题。
-2. 跑 `node scripts/gsd.mjs health --root .` 给出概览（当前阶段 / 步骤、各阶段产物矩阵、需求统计、config 摘要、MILESTONES 记录数）。
+2. 跑 `node <skill目录>/scripts/gsd.mjs health --root .` 给出概览（当前阶段 / 步骤、各阶段产物矩阵、需求统计、config 摘要、MILESTONES 记录数）。
 3. 需要交付时给最终 Ship 指引（第 5 节：分支 / commit / PR 模板），仍由用户执行。
 4. 可选：建议用户把进展追加到 `.workbuddy/memory/YYYY-MM-DD.md`（仅辅助，`.planning/` 仍是唯一权威状态）。
 

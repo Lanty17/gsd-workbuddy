@@ -27,10 +27,10 @@ scripts/gsd.mjs           零依赖校验脚本（init-check / state-check / nex
 ## 校验脚本
 
 ```bash
-node scripts/gsd.mjs --help
-node scripts/gsd.mjs init-check  --root <项目根>
-node scripts/gsd.mjs state-check --root <项目根>
-node scripts/gsd.mjs next        --root <项目根> --json
+node <skill目录>/scripts/gsd.mjs --help
+node <skill目录>/scripts/gsd.mjs init-check  --root <项目根>
+node <skill目录>/scripts/gsd.mjs state-check --root <项目根>
+node <skill目录>/scripts/gsd.mjs next        --root <项目根> --json
 ```
 
 退出码：0 通过 / 1 校验发现问题 / 2 用法或环境错误。需要 Node 18+，无第三方依赖。

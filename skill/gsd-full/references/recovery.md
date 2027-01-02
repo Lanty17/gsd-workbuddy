@@ -15,9 +15,9 @@
 ## 2. 继续（含换会话）
 
 1. 读 `.planning/STATE.md` → `.planning/ROADMAP.md` → 当前阶段目录（`.planning/phases/XX-<slug>/`）的 CONTEXT / RESEARCH / PLAN / VALIDATION / SUMMARY / VERIFICATION / UAT。
-2. 如有 `.planning/config.json` 读一遍并 `node scripts/gsd.mjs config-check`（缺失 = 默认值，不影响继续）。
+2. 如有 `.planning/config.json` 读一遍并 `node <skill目录>/scripts/gsd.mjs config-check`（缺失 = 默认值，不影响继续）。
 3. 核对磁盘与 STATE：**不一致时以磁盘产物为准**修 STATE（例：PLAN 已写但步骤还是 `plan` → 改为 `execute`；VERIFICATION 已写但步骤还是 `verify` → 看 UAT 是否完成）。
-4. 跑 `node scripts/gsd.mjs state-check --root <项目根>` 与 `node scripts/gsd.mjs next --root <项目根>`：前者查 STATE 字段 / 步骤合法性 / 阶段目录；后者给「当前步骤 + 缺失产物 + 下一步建议」。
+4. 跑 `node <skill目录>/scripts/gsd.mjs state-check --root <项目根>` 与 `node <skill目录>/scripts/gsd.mjs next --root <项目根>`：前者查 STATE 字段 / 步骤合法性 / 阶段目录；后者给「当前步骤 + 缺失产物 + 下一步建议」。
 5. 按 `next` 建议接着做当前步骤；进入 `milestone` 前先看 §3。若重进的是 `execute`，先按 loop.md §3 第 1 条做断点恢复核对（已有 SUMMARY 的 plan 跳过；有改动缺 SUMMARY 走 safe-resume 三选项门——补写 SUMMARY / 重派 Executor / 回滚重做，三选一须用户明示并记入 STATE「关键决策」）。
 6. 永远以 `.planning/` 为准，不依赖聊天记录、Memory、`.workbuddy/memory/` 日日志。
 
@@ -27,7 +27,7 @@
 
 | 中断点 | 判断依据 | 恢复动作 |
 |---|---|---|
-| 已写 `MILESTONES.md` 但未归档 | `.planning/MILESTONES.md` 有本节（同日 + 同阶段清单），`.planning/phases/` 仍有阶段目录 | 不要重跑会重复追加的部分；需归档时直接 `node scripts/gsd.mjs milestone-close --archive`（同日同阶段不会重复追加一节），或显式说明「已记录、仅归档」 |
+| 已写 `MILESTONES.md` 但未归档 | `.planning/MILESTONES.md` 有本节（同日 + 同阶段清单），`.planning/phases/` 仍有阶段目录 | 不要重跑会重复追加的部分；需归档时直接 `node <skill目录>/scripts/gsd.mjs milestone-close --archive`（同日同阶段不会重复追加一节），或显式说明「已记录、仅归档」 |
 | 归档进行中（部分目录已在 `archive/`） | `.planning/archive/milestone-<日期>/` 里已有阶段目录，`.planning/phases/` 里剩一部分 | 先对比两处实际内容，确认哪些阶段已移走；`milestone-close --archive --dry-run` 看将会移动什么，缺什么补什么；**不要手工重命名**已归档目录 |
 | `MILESTONES.md` 已写、归档也完成 | `phases/` 已空或只剩新里程碑目录，`archive/` 有完整快照 | 只差 STATE 未更新 → 按实际把 STATE 改为 `done`（或新里程碑的 `discuss`），并重置 `当前阶段` |
 | 完全没开始写盘 | `MILESTONES.md` 无本节、`archive/` 无本次目录 | 正常走：`audit` →（可选 Auditor）→ `milestone-close`（归档前先 `--dry-run`）→ 更新 STATE |
@@ -109,4 +109,4 @@ node scripts/install.mjs --profile all --cleanup-legacy
 5. **产物保留不删**：阶段目录里的 CONTEXT / PLAN / SUMMARY / VERIFICATION / UAT 等全部**保留不删**；需要醒目提示时，可在 `XX-SUMMARY.md` 顶部加一行「> 已作废（<日期>，原因：…）」标注，不改正文内容。
 6. **不做 git 回滚 / 删文件**：本仓纪律禁止自动 git（Ship 只给指引、用户确认后才执行），作废同理——不执行 `git revert` / `git reset` / 删除产物。代码层确实需要回退时，给出建议命令（如 `git revert <commit>`、`git log --oneline -- <路径>` 定位）由**用户自行执行**，主会话只核对结果。
 7. **重做走正常流程**：作废后如要重做该阶段，从 `discuss` 走正常循环（新 CONTEXT → 新 plan）；若 ROADMAP 已标「完成」需重 plan，必须先过 loop.md §2 第 6 条重 plan 门禁（用户对话明示 + STATE「关键决策」留痕 + ROADMAP 状态回退「进行中」，旧产物不删、新 plan 编号续接）。
-8. **校验对齐**：作废后跑 `node scripts/gsd.mjs audit --root <项目根>` 与 `state-check` / `next` 确认无 problems——重点是第 3 步的需求状态回退是否到位（需求状态 = 完成但未被验证引用是 `audit` 的阻断项）；有 problems 按输出逐条修状态，不删产物。
+8. **校验对齐**：作废后跑 `node <skill目录>/scripts/gsd.mjs audit --root <项目根>` 与 `state-check` / `next` 确认无 problems——重点是第 3 步的需求状态回退是否到位（需求状态 = 完成但未被验证引用是 `audit` 的阻断项）；有 problems 按输出逐条修状态，不删产物。

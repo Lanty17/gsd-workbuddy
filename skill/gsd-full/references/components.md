@@ -55,6 +55,6 @@
 2. **干净上下文子代理**：每个角色（Researcher / Planner / PlanChecker / Executor / Verifier / Auditor）都派新的 `general-purpose` 子代理，上下文天然隔离，等价于「按角色定制 agent 类型」；角色差异写在 prompt 模板里，而不是注册新类型。
 3. **产物落盘**：所有状态与结论写进 `.planning/`（STATE / CONTEXT / PLAN / SUMMARY / VERIFICATION / VALIDATION / UAT / MILESTONES），上下文被压缩或会话被换掉也不丢事实；「上下文余量」靠阶段产物交接而不是监控。
 4. **门禁替代监控**：不能监控上下文，就用可校验的门禁兜底——10 条计划自检、PlanChecker 复核（`XX-VALIDATION.md`）、`verify-collect` 覆盖感知 UAT、`audit` 一致性审计、`milestone-close` 闭环校验；每一步都有 `gsd.mjs` 的退出码或文档自检把守。
-5. **命令命名空间替代**：没有 `/gsd-*` 多命令，就统一走 `node scripts/gsd.mjs <command>` 9 个子命令 + `SKILL.md` 路由表，行为与退出码一致。
+5. **命令命名空间替代**：没有 `/gsd-*` 多命令，就统一走 `node <skill目录>/scripts/gsd.mjs <command>` 9 个子命令 + `SKILL.md` 路由表，行为与退出码一致。
 
 综上：`gsd-full` 的全部增强都可在「Skill + `general-purpose` 子代理 + 文件工具 + 零依赖 Node 脚本」这一最小平台面上实现，不依赖 hooks、自定义 agent 类型、多代理协作协议或任何外部连接器作为必要条件。

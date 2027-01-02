@@ -14,7 +14,7 @@ const STATE_SECTIONS = ['已完成', '下一步', '关键决策', '未决问题'
 const HELP = `gsd — GSD skill validation helper
 
 用法:
-  node scripts/gsd.mjs <command> [options]
+  node <skill目录>/scripts/gsd.mjs <command> [options]
 
 命令:
   init-check   校验 .planning/ 结构：根四件套、目标 / 需求表 / 阶段表、STATE 关键字段
@@ -227,6 +227,22 @@ function cmdInitCheck(root) {
   return { command: 'init-check', ok: problems.length === 0, fatal: false, problems, warnings, info };
 }
 
+function missingForStep(root, id, step, files) {
+  const has = (re) => files.some((f) => re.test(f));
+  const missing = [];
+  if (step === 'discuss') {
+    if (!has(new RegExp(`^${id}-CONTEXT\\.md$`))) missing.push(`${id}-CONTEXT.md`);
+  } else if (step === 'plan') {
+    if (!has(new RegExp(`^${id}-\\d+-PLAN\\.md$`))) missing.push(`${id}-01-PLAN.md`);
+  } else if (step === 'execute') {
+    if (!has(new RegExp(`^${id}-\\d+-SUMMARY\\.md$`))) missing.push(`${id}-01-SUMMARY.md`);
+  } else if (step === 'verify') {
+    if (!has(new RegExp(`^${id}-VERIFICATION\\.md$`))) missing.push(`${id}-VERIFICATION.md`);
+    if (!has(new RegExp(`^${id}-UAT\\.md$`))) missing.push(`${id}-UAT.md`);
+  }
+  return missing;
+}
+
 function cmdStateCheck(root) {
   const pd = planningDir(root);
   const problems = [];
@@ -288,6 +304,8 @@ function cmdStateCheck(root) {
       } else if (dirs.length > 1) {
         warnings.push(`阶段 ${id} 匹配到多个目录：${dirs.join(', ')}`);
       }
+      const missing = missingForStep(root, id, st.step, phaseFiles(root, st.phase).files);
+      if (missing.length) warnings.push(`阶段 ${id} 的 ${st.step} 步骤缺少产物：${missing.join(', ')}`);
       const roadmap = readRoadmap(root);
       const row = roadmap.phases.find((p) => p.id === id);
       info.roadmapStatus = row ? row.status : null;
@@ -361,7 +379,7 @@ function cmdNext(root) {
 
   if (!id) {
     if (step === 'done') {
-      suggestion = '全部阶段完成（步骤 done）。可给出收尾 / Ship 指引，或开始新里程碑。';
+      suggestion = '全部阶段完成（步骤 done）。可给出收尾 / Ship 指引；用户提新需求 / 新问题 → 视作新阶段：建 `phases/XX-<slug>/` 阶段目录、`ROADMAP.md` 加一行、`REQUIREMENTS.md` 补条目、`STATE.md` 置 `discuss` 并落盘，再进 discuss（纯状态查询 / 收尾可附 Ship 指引）。';
     } else {
       const first = roadmap.phases.find((p) => p.status !== '完成');
       suggestion = first
@@ -375,27 +393,22 @@ function cmdNext(root) {
     const row = roadmap.phases.find((p) => p.id === id);
     info.roadmapStatus = row ? row.status : null;
 
-    const has = (re) => pf.files.some((f) => re.test(f));
     const missing = info.missingForStep;
+    missing.push(...missingForStep(root, id, step, pf.files));
     const dirLabel = pf.dir || `${id}-<slug>`;
 
     if (step === 'discuss') {
-      if (!has(new RegExp(`^${id}-CONTEXT\\.md$`))) missing.push(`${id}-CONTEXT.md`);
       suggestion = `阶段 ${id} 的 discuss：读 ROADMAP / PROJECT，只问 1～3 个影响实现的决策，写 .planning/phases/${dirLabel}/${id}-CONTEXT.md，然后把 STATE 步骤置 plan。`;
     } else if (step === 'plan') {
-      if (!has(new RegExp(`^${id}-\\d+-PLAN\\.md$`))) missing.push(`${id}-01-PLAN.md`);
       suggestion = `阶段 ${id} 的 plan：必要时写 ${id}-RESEARCH.md，拆任务写 ${id}-01-PLAN.md，判定执行方式（默认派子代理），过 6 条计划自检，然后把 STATE 步骤置 execute。`;
     } else if (step === 'execute') {
-      if (!has(new RegExp(`^${id}-\\d+-SUMMARY\\.md$`))) missing.push(`${id}-01-SUMMARY.md`);
       suggestion = `阶段 ${id} 的 execute：按 PLAN 的执行方式执行（可并行 / 大任务派子代理），写 ${id}-01-SUMMARY.md（每个 plan 一份），然后把 STATE 步骤置 verify。`;
     } else if (step === 'verify') {
-      if (!has(new RegExp(`^${id}-VERIFICATION\\.md$`))) missing.push(`${id}-VERIFICATION.md`);
-      if (!has(new RegExp(`^${id}-UAT\\.md$`))) missing.push(`${id}-UAT.md`);
       suggestion = `阶段 ${id} 的 verify：默认派 Verifier 子代理写 ${id}-VERIFICATION.md 自检；用 AskUserQuestion 逐条确认验收项（1 问 = 1 条验收项，一次最多 2 条）并写 ${id}-UAT.md；全过后更新 ROADMAP / REQUIREMENTS，并进入下一阶段（或置 done）。`;
     } else if (step === 'ship') {
       suggestion = `阶段 ${id} 的 ship（可选）：按 references/loop.md §5 给出 git 提交 / PR 操作指引（不自动执行）；确认 ROADMAP 阶段为完成，然后进入下一阶段或置 done。`;
     } else if (step === 'done') {
-      suggestion = 'STATE 步骤为 done：全部阶段完成。可给出收尾 / Ship 指引，或开始新里程碑。';
+      suggestion = 'STATE 步骤为 done：全部阶段完成。可给出收尾 / Ship 指引；用户提新需求 / 新问题 → 视作新阶段：建 `phases/XX-<slug>/` 阶段目录、`ROADMAP.md` 加一行、`REQUIREMENTS.md` 补条目、`STATE.md` 置 `discuss` 并落盘，再进 discuss（纯状态查询 / 收尾可附 Ship 指引）。';
     }
   }
 
@@ -471,7 +484,7 @@ function main() {
     args = parseArgs(process.argv.slice(2));
   } catch (e) {
     console.error(`[gsd] ${e.message}`);
-    console.error('运行 node scripts/gsd.mjs --help 查看用法');
+    console.error('运行 node <skill目录>/scripts/gsd.mjs --help 查看用法');
     process.exit(2);
   }
 
@@ -488,7 +501,7 @@ function main() {
   const fn = commands[args.command];
   if (!fn) {
     console.error(`[gsd] 未知命令：${args.command}`);
-    console.error('运行 node scripts/gsd.mjs --help 查看用法');
+    console.error('运行 node <skill目录>/scripts/gsd.mjs --help 查看用法');
     process.exit(2);
   }
 
