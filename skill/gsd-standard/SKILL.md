@@ -86,6 +86,7 @@ node <skill目录>/scripts/gsd.mjs next        [--root <项目根>] [--json]
 - 验收项逐条对应，不合并、不概括
 - **子代理默认开**：PLAN 的「执行方式」必须判定并写理由；阶段 verify 自检默认派 Verifier 子代理；不派的例外要写进产物（规则见 `references/subagents.md`）
 - **UAT 粒度**：一个 `AskUserQuestion` 问题只对应一条验收项，一次最多问 2 条，多条分轮；禁止把多条验收项合成一句「是否验收通过」
+- **并行提速（平衡）**：只在真省墙钟且文件不重叠时并行，不为并行硬拆，不新增用户往返。拆细整波并发：按「文件不重叠」拆细，单任务 ≤3 文件；同一依赖层同一条消息一次全部发出（整波并发），并行派发数建议 2~4 个，计划阶段把依赖排成 ≤3 波；自检并行：核查维度 ≥2 或验收项 ≥3 时按「验收标准 / CONTEXT 决策 / REQUIREMENTS 覆盖」拆 2~3 个并行只读 Verifier，同一条消息一次派发，每个只查自己维度、返回同一表格结构，主会话合并去重写一份 `XX-VERIFICATION.md`，单一维度的小阶段仍派 1 个 Verifier；调研前置：阶段有外部未知时，进 discuss 先并行派 Researcher（可 `run_in_background: true`），与用户答决策同时进行，无未知不派。细则见 `references/subagents.md` 与 `references/loop.md`
 - **内置 caveman 文风**：提问与面向用户的汇报默认先给结论、一句一义、payload 逐字照抄，细则见 `references/caveman.md`
 - **连续跑完一个循环**：一个阶段循环（discuss → plan → execute → verify）内一路跑到底，不在步骤之间停下问「要不要继续」；只有门禁要用户拍板时才停（初始化路线图确认、discuss 的关键决策、plan 复核轮数用尽 / 阻塞 / 需求冲突、verify 的 UAT、Ship 确认）。要问就用 `AskUserQuestion`，问完接着跑，不结束回合等用户说继续；UAT 全过并更新 `ROADMAP.md` / `STATE.md` 才算循环结束，再停下汇报（可建议 `/clear`）。
 - **阶段收尾建议清上下文**：每阶段 verify 全过收尾时，主动建议用户 `/clear` 或新开会话，新会话说「gsd-standard 继续」即可接着上一步做（STATE 十几秒接上）；主会话历史越厚，每请求的上下文开销越大，不要在一个会话里连跑多个阶段

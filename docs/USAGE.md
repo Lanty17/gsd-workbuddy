@@ -62,6 +62,14 @@ node scripts/install.mjs --profile all --cleanup-legacy   # 顺带删除旧版 g
 
 每完成一步立即更新 `STATE.md`；流程为 `discuss → plan → execute → verify →（ship）→ 下一阶段`；full 档另有 `milestone` 步（里程碑收尾，见 [config.json（full）](#configjsonfull)）。
 
+### standard 并行提速（平衡）
+
+仅 `gsd-standard` 采用（`gsd-min` / `gsd-full` 规则不变），只在真省墙钟且文件不重叠时并行，不为并行硬拆、不新增用户往返，不改 UAT 粒度与轮次上限（仍 1 问 = 1 条、一次 ≤2 条）：
+
+- **拆细整波并发**：按「文件不重叠」拆细，单任务 ≤3 文件；同一依赖层同一条消息一次全部发出（整波并发），并行派发数建议 2~4 个，依赖排成 ≤3 波；不为并行硬拆（同文件 / 强耦合 / 需连续上下文调试保持串行）；整波发出后主会话可并行做上一波收尾
+- **自检并行**：核查维度 ≥2 或验收项 ≥3 时，按维度（验收标准 / CONTEXT 决策 / REQUIREMENTS 覆盖）拆 2~3 个并行只读 Verifier，同一条消息一次派发，主会话合并去重写一份 `XX-VERIFICATION.md`；单一维度小阶段仍派 1 个 Verifier
+- **调研前置**：阶段有外部未知时，进 discuss 先并行派 Researcher（可 `run_in_background: true`），与用户答决策同时进行；无未知不派
+
 ## 闭环与中断保护
 
 以下为 Phase 11/12 新增的闭环与中断保护机制，按各条标注的档位执行。

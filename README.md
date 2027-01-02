@@ -32,7 +32,7 @@
 | 文件数 | 1（`SKILL.md`，223 行） | 18 | 24 |
 | 流程 | 初始化 → discuss → plan → execute → verify（四步循环） | 同左 + 可选 ship | 同左 + 可选 ship + `milestone` |
 | references / templates | 无（最小骨架内嵌） | references ×5 / templates ×10 | references ×7 / templates ×14 |
-| 子代理 | 不强制（主会话默认，任务大可自派） | 默认开（Researcher / Planner / Executor / Verifier，例外留痕） | 全角色（+ PlanChecker / Auditor）+ wave 并行 + 后台可选 |
+| 子代理 | 不强制（主会话默认，任务大可自派） | 默认开（Researcher / Planner / Executor / Verifier，例外留痕） + 并行提速（平衡）：拆细整波并发 / 自检并行 / 调研前置 | 全角色（+ PlanChecker / Auditor）+ wave 并行 + 后台可选 |
 | 门禁与验收 | 计划 4 条内嵌自检；UAT 逐条（1 问 = 1 条） | 6 条自检；Verifier 默认 + UAT 逐条 | RESEARCH 门禁 + PlanChecker 复核（`XX-VALIDATION.md`）+ 10 条自检 + 覆盖感知验收（只问 `human` / 非 pass 项） |
 | 脚本 | 无 | 3 命令：`init-check` / `state-check` / `next` | 10 命令：上述 3 个 + `config-check` / `coverage` / `verify-collect` / `verify-fingerprint` / `audit` / `health` / `milestone-close` |
 | config.json | 无 | 无 | 支持（`.planning/config.json`，9 个键，缺省即默认） |

@@ -28,9 +28,10 @@ Phase XX: discuss → plan → execute → verify →（可选 ship）→ 下一
 目的：在规划前确定「怎么做」的实现决策，避免规划者替你乱猜。
 
 1. 读 `ROADMAP.md`、`STATE.md`、`PROJECT.md`，必要时看相关代码。
-2. 只问真正影响实现的决策（1～3 个），用 `AskUserQuestion` 或纯文本编号选项；能自查的不问。
-3. 写 `phases/XX-<slug>/XX-CONTEXT.md`（模板 `templates/CONTEXT.md`）：目标、决策与理由、约束、非目标。
-4. 更新 `STATE.md`：步骤 → `plan`。
+2. **调研前置**（阶段有外部未知时）：进 discuss 先并行派 Researcher（可 `run_in_background: true`），与用户答决策同时进行；结论写 XX-RESEARCH.md 或并入 CONTEXT 决策依据；无未知不派。
+3. 只问真正影响实现的决策（1～3 个），用 `AskUserQuestion` 或纯文本编号选项；能自查的不问。
+4. 写 `phases/XX-<slug>/XX-CONTEXT.md`（模板 `templates/CONTEXT.md`）：目标、决策与理由、约束、非目标。
+5. 更新 `STATE.md`：步骤 → `plan`。
 
 门禁：CONTEXT 每条决策有明确选择与理由；非目标写清。
 
@@ -38,8 +39,9 @@ Phase XX: discuss → plan → execute → verify →（可选 ship）→ 下一
 
 目的：把阶段拆成可独立验证的任务，并让计划自洽。
 
-1. **可选轻量调研**：阶段有外部未知 / 技术选型 / 多方案比较时，先查证并写 `XX-RESEARCH.md`（模板 `templates/RESEARCH.md`：问题、带来源的事实、对计划的影响、遗留未知）。小阶段可跳过，但要在 PLAN 里注明「无需调研」。事实必须带来源，查不到写「未知」，不要编。
+1. **可选轻量调研**：阶段有外部未知 / 技术选型 / 多方案比较时，先查证并写 `XX-RESEARCH.md`（模板 `templates/RESEARCH.md`：问题、带来源的事实、对计划的影响、遗留未知）。小阶段可跳过，但要在 PLAN 里注明「无需调研」。事实必须带来源，查不到写「未知」，不要编。阶段有外部未知时已在 discuss 调研前置并行派 Researcher，结果写 `XX-RESEARCH.md`；无未知不派。
 2. **拆任务**写 `XX-01-PLAN.md`（多文件可 `XX-02-PLAN.md`…；模板 `templates/PLAN.md`）：
+   - **拆细整波并发（平衡）**：按「文件不重叠」拆细，单任务 ≤3 文件；不为并行硬拆（同文件 / 强耦合 / 需连续上下文调试保持串行）；同一依赖层（互不依赖）排成「同一波」，计划阶段把依赖排成 ≤3 波，同波任务文件不得重叠，写清每波任务与并行派发数（建议 2~4 个）
    - 每个任务：名称、依赖、涉及文件、步骤、**可验证的验收方式**（命令或可观察现象）
    - 标注哪些任务可并行、哪些必须串行
    - **执行方式必填**：按 `subagents.md` 的场景表判定，写清「主会话直接做 / 派子代理（角色 × 任务）」+ 理由；**默认派子代理**，主会话自做要写例外理由
@@ -58,7 +60,7 @@ Phase XX: discuss → plan → execute → verify →（可选 ship）→ 下一
 
 **断点恢复（进入 execute 先核对）**：逐个 plan 核对阶段目录——`XX-NN-SUMMARY.md` 已存在 → 该 plan 视为已完成，跳过不重派；有改动（文件已改 / Executor 已跑）但缺 SUMMARY → **停下确认**：由用户明示选「续做 / 重做 / 作废」并记入 STATE「关键决策」，不硬编（与 full 档口径对齐，不引入脚本参数）
 
-1. 按 PLAN 依赖顺序执行；**按 PLAN 的「执行方式」派子代理**（可并行的 Executor 同一条消息发出；场景表与例外理由见 `subagents.md`）。计划里判定要派而实际没派的，在 `XX-01-SUMMARY.md` 的「子代理」一行写清原因。
+1. 按 PLAN 的波次执行；**按 PLAN 的「执行方式」派子代理**：同一依赖层整波并发——同一条消息一次全部发出（不逐个发），并行派发数建议 2~4 个；整波发出后主会话可并行做上一波收尾（核对结果、写 SUMMARY / 状态）；文件重叠 / 强耦合 / 需连续上下文调试的保持串行，不为并行硬拆；场景表与例外理由见 subagents.md。计划里判定要派而实际没派的，在 XX-01-SUMMARY.md 的「子代理」一行写清原因。
 2. 子代理只做任务本身，**不写 `.planning/` 状态文件**；主会话汇总结果、写 SUMMARY、更新 STATE。
 3. 每个任务完成后更新 `STATE.md` 的「已完成」；任务失败或阻塞：记录现象 → 停下或修 → 不硬编。
 4. 全部任务完成后写 `XX-01-SUMMARY.md`（模板 `templates/SUMMARY.md`）：完成时间、改动文件、子代理使用、结果、遗留问题；多 plan 时每个 plan 一份。
@@ -68,7 +70,7 @@ Phase XX: discuss → plan → execute → verify →（可选 ship）→ 下一
 
 ## 4. Verify（验收）
 
-1. **自检**：**默认派 Verifier 子代理**（只读、干净上下文，避免「自己查自己」）按 `templates/VERIFICATION.md` 产出核查；仅当本阶段改动 <2 个文件且无测试时可主会话自查，并在 VERIFICATION 写明例外理由。逐条对照：
+1. **自检（自检并行）**：**默认派 Verifier 子代理**（只读、干净上下文，避免「自己查自己」）按 `templates/VERIFICATION.md` 产出核查；核查维度 ≥2 或验收项 ≥3 时，按维度（验收标准 / CONTEXT 决策 / REQUIREMENTS 覆盖）拆 2~3 个并行只读 Verifier，同一条消息一次派发，每个只查自己维度、返回同一表格结构，主会话合并去重写一份 `XX-VERIFICATION.md`（缺口清单合并）；单一维度的小阶段仍派 1 个 Verifier；仅当本阶段改动 <2 个文件且无测试时可主会话自查，并在 VERIFICATION 写明例外理由。逐条对照：
    - ROADMAP 中本阶段的每条验收标准
    - CONTEXT 中每个决策是否落到产物
    - 涉及的 REQUIREMENTS 编号是否被交付

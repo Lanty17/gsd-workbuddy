@@ -43,6 +43,14 @@ node <skill目录>/scripts/gsd.mjs next        --root <项目根> --json
 - `gsd-standard`（本档）：核心循环 + 子代理默认开 + UAT 逐条 + 校验脚本三命令。
 - `gsd-full`：在标准版之上增加 RESEARCH / PlanChecker 复核 / wave 并行 / 覆盖感知验收 / 里程碑收尾等质量门禁。
 
+## 并行提速（平衡）
+
+只在真省墙钟且文件不重叠时并行，不为并行硬拆，不新增用户往返；不改 UAT 粒度与轮次上限（仍 1 问 = 1 条、一次 ≤2 条）。本档规则，`gsd-min` / `gsd-full` 不适用：
+
+- **拆细整波并发**：按「文件不重叠」拆细，单任务 ≤3 文件；同一依赖层同一条消息一次全部发出（整波并发），并行派发数建议 2~4 个，依赖排成 ≤3 波；不为并行硬拆（同文件 / 强耦合 / 需连续上下文调试保持串行）；整波发出后主会话可并行做上一波收尾
+- **自检并行**：核查维度 ≥2 或验收项 ≥3 时，按维度（验收标准 / CONTEXT 决策 / REQUIREMENTS 覆盖）拆 2~3 个并行只读 Verifier，同一条消息一次派发，主会话合并去重写一份 `XX-VERIFICATION.md`；单一维度小阶段仍派 1 个 Verifier
+- **调研前置**：阶段有外部未知时，进 discuss 先并行派 Researcher（可 `run_in_background: true`），与用户答决策同时进行；无未知不派
+
 ## 设计依据
 
 调研与差异对照见项目仓库 `.planning/phases/01-research-and-decide/01-RESEARCH.md`（GSD Core × WorkBuddy 14 维度差异对照）。

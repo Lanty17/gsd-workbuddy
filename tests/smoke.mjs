@@ -649,6 +649,60 @@ group('组 8 循环连续性：三档纪律逐字一致', () => {
   );
 });
 
+// ---------- group 9: parallel speedup (balanced) only in gsd-standard ----------
+group('组 9 standard 提速：并行提速口径只落 standard', () => {
+  const KW_SKILL = [
+    '并行提速（平衡）', '只在真省墙钟且文件不重叠时并行', '不为并行硬拆', '不新增用户往返', '整波并发',
+    '单任务 ≤3 文件', '同一依赖层', '一次全部发出', '2~4 个', '≤3 波', '自检并行',
+    '核查维度 ≥2 或验收项 ≥3', '验收标准 / CONTEXT 决策 / REQUIREMENTS 覆盖', '2~3 个并行只读 Verifier',
+    '同一条消息一次派发', '同一表格结构', '主会话合并去重', '单一维度', '仍派 1 个 Verifier',
+    '调研前置', '阶段有外部未知', 'run_in_background: true', '与用户答决策同时进行', '无未知不派',
+  ];
+  const KW_SUB = [
+    '并行提速（平衡）', '文件不重叠', '单任务 ≤3 文件', '不为并行硬拆', '≤3 波', '同一依赖层',
+    '同一条消息一次全部发出（整波并发）', '2~4 个', '整波发出后，主会话可并行做上一波收尾', '自检并行',
+    '核查维度 ≥2 或验收项 ≥3', '验收标准 / CONTEXT 决策 / REQUIREMENTS 覆盖', '2~3 个并行只读 Verifier',
+    '同一条消息一次派发', '只查自己维度', '同一表格结构', '主会话合并去重', '单一维度', '仍派 1 个 Verifier',
+    '调研前置', '阶段有外部未知', 'run_in_background: true', '与用户答决策同时进行', '无未知不派',
+  ];
+  const KW_LOOP = [
+    '整波并发', '文件不重叠', '单任务 ≤3 文件', '≤3 波', '不为并行硬拆', '同一依赖层',
+    '一次全部发出', '2~4 个', '整波发出后主会话可并行做上一波收尾', '自检并行',
+    '核查维度 ≥2 或验收项 ≥3', '验收标准 / CONTEXT 决策 / REQUIREMENTS 覆盖', '2~3 个并行只读 Verifier',
+    '同一条消息一次派发', '只查自己维度', '同一表格结构', '主会话合并去重', '单一维度', '仍派 1 个 Verifier',
+    '调研前置', '阶段有外部未知', 'run_in_background: true', '与用户答决策同时进行', '无未知不派',
+  ];
+  const MARKERS = ['并行提速（平衡）', '整波并发', '自检并行', '调研前置', '并行只读 Verifier', '不为并行硬拆'];
+
+  const skillMd = readFileSync(join(SKILL, 'gsd-standard', 'SKILL.md'), 'utf8');
+  const subMd = readFileSync(join(SKILL, 'gsd-standard', 'references', 'subagents.md'), 'utf8');
+  const loopMd = readFileSync(join(SKILL, 'gsd-standard', 'references', 'loop.md'), 'utf8');
+
+  for (const kw of KW_SKILL) {
+    check(`gsd-standard SKILL.md 含「${kw}」`, skillMd.includes(kw));
+  }
+  for (const kw of KW_SUB) {
+    check(`gsd-standard references/subagents.md 含「${kw}」`, subMd.includes(kw));
+  }
+  for (const kw of KW_LOOP) {
+    check(`gsd-standard references/loop.md 含「${kw}」`, loopMd.includes(kw));
+  }
+
+  for (const tier of ['min', 'full']) {
+    const md = readFileSync(join(SKILL, `gsd-${tier}`, 'SKILL.md'), 'utf8');
+    for (const m of MARKERS) {
+      check(`gsd-${tier} SKILL.md 不含「${m}」`, !md.includes(m));
+    }
+  }
+
+  const speedLines = skillMd.split(/\r?\n/).filter((l) => l.includes('并行提速（平衡）'));
+  check('gsd-standard SKILL.md 含「并行提速（平衡）」条目行', speedLines.length > 0);
+  check(
+    'gsd-standard SKILL.md 「并行提速（平衡）」条目行未与「连续跑完一个循环」混行',
+    speedLines.length > 0 && speedLines.every((l) => !l.includes('连续跑完一个循环')),
+  );
+});
+
 // ---------- cleanup & summary ----------
 for (const d of tmpDirs) {
   try {
