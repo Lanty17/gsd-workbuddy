@@ -2,9 +2,9 @@
 
 > **状态落盘 · 门禁前置 · 验收逐条。**
 
-把 [GSD（Get Shit Done）](https://github.com/open-gsd/gsd-core) 的核心循环适配成 WorkBuddy 三档独立 skill：**`gsd-min`**（极简，1 文件）/ **`gsd-standard`**（标准，18 文件）/ **`gsd-full`**（全量，24 文件），版本统一 **1.1.1**。三档共用同一套 `.planning/`（纯 Markdown）产物约定，换会话可恢复、可换档继续；用户只说「gsd」时默认走标准档。
+把 [GSD（Get Shit Done）](https://github.com/open-gsd/gsd-core) 的核心循环适配成 WorkBuddy 三档独立 skill：**`gsd-min`**（极简，1 文件）/ **`gsd-standard`**（标准，18 文件）/ **`gsd-full`**（全量，24 文件），版本统一 **1.1.2**。三档共用同一套 `.planning/`（纯 Markdown）产物约定，换会话可恢复、可换档继续；用户只说「gsd」时默认走标准档。
 
-**English**: GSD (Get Shit Done) is a spec-driven workflow for AI coding agents. This repo adapts its core loop into three independent WorkBuddy skills — `gsd-min` / `gsd-standard` / `gsd-full`, all at v1.1.1, sharing one plain-Markdown `.planning/` convention. MIT licensed.
+**English**: GSD (Get Shit Done) is a spec-driven workflow for AI coding agents. This repo adapts its core loop into three independent WorkBuddy skills — `gsd-min` / `gsd-standard` / `gsd-full`, all at v1.1.2, sharing one plain-Markdown `.planning/` convention. MIT licensed.
 
 ## 工作方式
 

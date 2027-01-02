@@ -57,6 +57,7 @@ node <skill目录>/scripts/gsd.mjs next        --root <项目根> --json
 
 ## 变更记录
 
+- **1.1.2**（2027-01-02）：新增「并行提速（平衡）」规则——拆细整波并发 / 自检并行 / 调研前置；只为真省墙钟且文件不重叠时并行，不改 UAT 粒度与轮次上限（仍 1 问 = 1 条、一次 ≤2 条），`gsd-min` / `gsd-full` 不适用；三档版本号统一 1.1.2。
 - **1.1.1**（2027-01-02）：补齐显式触发链（三档 SKILL.md 的 description 显式触发口径、「显式触发硬规则」、`done` 路由改为「新需求 / 新问题 → 新阶段 discuss 并落盘」）与「连续跑完一个循环」纪律；full 档 `--version` 等号 / 空格写法统一接受 `X.Y` / `X.Y.Z`，补齐 `--version` 与 `--allow-open-items` 文档；smoke 扩到 300 条断言；三档版本号统一 1.1.1。
 - **1.1.0**（2027-01-01）：原版逐阶段对照审计的 8 条差距全部闭环——VERIFICATION 内容指纹与 stale 重查、版本化归档与未决项拦截、verify 失败诊断闭环、断点恢复与 UAT 断点续问、重 plan 拦截、PLAN YAML 头与 VALIDATION 测试映射、阶段作废流程；同步修正用户可见文档计数与命令漂移；三档版本号统一 1.1.0。
 - **1.0.2**（2027-01-01）：内置 caveman 文风（三档默认、不依赖外部 skill）：先给结论、一句一义、payload 逐字照抄，面向用户的提问与汇报默认短直白话；standard/full 规范见 `references/caveman.md`，min 内嵌精简版；不改 UAT 粒度与 `.planning/` 产物格式；三档版本号统一 1.0.2，standard / full 文件数分别 18 / 24。

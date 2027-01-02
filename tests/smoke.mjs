@@ -176,7 +176,7 @@ group('组 2 frontmatter：必填键 / 版本 / 档位区分', () => {
   for (const tier of ['min', 'standard', 'full']) {
     const { fm } = readSkillFrontmatter(tier);
     eq(`gsd-${tier} name`, fm.name, `gsd-${tier}`);
-    eq(`gsd-${tier} version`, fm.version, '1.1.1');
+    eq(`gsd-${tier} version`, fm.version, '1.1.2');
     eq(`gsd-${tier} display_name`, fm.display_name, DISPLAY[tier]);
     for (const k of REQUIRED_KEYS) check(`gsd-${tier} 有 ${k}`, typeof fm[k] === 'string' && fm[k].length > 0);
     check(`gsd-${tier} description_zh 提普通问答不调用`, fm.description_zh.includes('普通问答'));

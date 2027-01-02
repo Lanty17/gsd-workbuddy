@@ -2,7 +2,7 @@
 
 格式参考 Keep a Changelog；版本号遵循语义化版本。
 
-## 未发布
+## 1.1.2 — 2027-01-02
 
 ### 新增
 - `gsd-standard` 并行提速（平衡）（SPEED-01）：只在真省墙钟且文件不重叠时并行，不为并行硬拆、不新增用户往返；不改 `gsd-min` / `gsd-full`，不改 UAT 粒度与轮次上限（仍 1 问 = 1 条、一次 ≤2 条）
@@ -13,8 +13,6 @@
 
 ### 文档
 - `skill/gsd-standard/README.md`、`docs/USAGE.md`（standard 段）、根 `README.md` 同步 standard 并行提速（平衡）说明
-
-> 版本号仍 1.1.1，未发布。
 
 ## 1.1.1 — 2027-01-02
 
