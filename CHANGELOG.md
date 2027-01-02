@@ -2,7 +2,10 @@
 
 格式参考 Keep a Changelog；版本号遵循语义化版本。
 
-## 未发布
+## 1.1.1 — 2027-01-02
+
+### 变更
+- 三档版本号统一 1.1.1
 
 ### 修复
 - 显式 @skill 触发链：三档 SKILL.md 的 `description` / `description_zh` / `description_en` 补「显式 @ / 点选本技能时必须先调用 `Skill` 工具加载并走本流程」口径
@@ -10,12 +13,11 @@
 - 三档 SKILL.md 的 `done` 路由改为：纯状态查询直接总结；用户提新需求 / 新问题 → 视作新阶段（建阶段目录、ROADMAP 加行、REQUIREMENTS 补条目、STATE 置 `discuss` 并落盘），再进 discuss
 - `tests/smoke.mjs` 新增显式触发口径与 `done` 路由回归断言；`gsd-min` 行数上限由 160–220 放宽为 160–230；新增组 8 循环连续性断言
 - 三档 SKILL.md 新增「连续跑完一个循环」纪律：discuss → plan → execute → verify 一路跑到底，不在步骤之间停下问「要不要继续」；只在门禁要用户拍板时用 `AskUserQuestion` 提问，UAT 全过并更新 ROADMAP / STATE 才收尾
+- full 档 `gsd.mjs` 的 `--version` 等号与空格写法统一接受 `X.Y` / `X.Y.Z`（共享 `VERSION_RE`），`--help` 与报错文案同步；SKILL.md / `state-and-files.md` / README 补 `--version <X.Y|X.Y.Z>` 与 `--allow-open-items` 说明
 
 ### 文档
 - 根 README、docs/USAGE.md、gsd-standard / gsd-full README 同步显式触发与 `done` 新阶段说明
 - 根 README、docs/USAGE.md、gsd-standard / gsd-full README 同步「连续跑完一个循环」说明
-
-> 版本号仍 1.1.0，未发布。
 
 ## 1.1.0 — 2027-01-01
 ### 新增

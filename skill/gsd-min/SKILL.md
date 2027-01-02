@@ -3,7 +3,7 @@ name: gsd-min
 description: "GSD 极简版：初始化 → discuss → plan → execute → verify 四步核心循环，用 .planning/ 文件跨会话记状态；最小产物约定全部内嵌（根四件套骨架、CONTEXT / PLAN / SUMMARY / UAT 骨架、STATE 字段与 UAT 规则），无脚本、无 references。仅当用户明确说 gsd-min / 「极简 GSD」/「GSD 极简流程」时使用；普通问答和日常编码任务不要调用；用户说「gsd」或「gsd-standard」时用标准档，说「gsd-full」时用全量档。用户显式 @ 本技能或点选本技能时必须走本 skill：先调用 Skill 工具加载，再按流程执行。"
 description_zh: "GSD 极简版：初始化 → discuss → plan → execute → verify 四步核心循环，用 .planning/ 文件跨会话记状态；最小产物约定全部内嵌（根四件套骨架、CONTEXT / PLAN / SUMMARY / UAT 骨架、STATE 字段与 UAT 规则），无脚本、无 references。仅当用户明确说 gsd-min / 「极简 GSD」/「GSD 极简流程」时使用；普通问答和日常编码任务不要调用；用户说「gsd」或「gsd-standard」时用标准档，说「gsd-full」时用全量档。用户显式 @ 本技能或点选本技能时必须走本 skill：先调用 Skill 工具加载，再按流程执行。"
 description_en: "Minimal GSD: init -> discuss -> plan -> execute -> verify core loop with .planning/ files for cross-session state. All minimal artifact conventions (root four files, CONTEXT / PLAN / SUMMARY / UAT skeletons, STATE fields, UAT rules) are embedded; no scripts and no references. Use ONLY when the user explicitly says gsd-min / 'minimal GSD' / 'GSD minimal flow'; never auto-trigger on ordinary Q&A or coding tasks. If the user says 'gsd' or 'gsd-standard' use the standard tier; for 'gsd-full' use the full tier. When the user explicitly @-mentions or selects this skill, you MUST use it: first call the Skill tool to load it, then follow this workflow."
-version: 1.1.0
+version: 1.1.1
 display_name: "GSD Min"
 display_name_en: "GSD Min"
 visibility: "public"
