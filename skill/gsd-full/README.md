@@ -134,6 +134,7 @@ node <skill目录>/scripts/gsd.mjs milestone-close --root <项目根> [--archive
 
 ## 变更记录
 
+- **1.1.3**（2027-01-02）：新增「子代理防卡」（与 standard 同口径）：「子代理命令守则（防卡住）」+「卡住判定与处置（主会话）」；`SKILL.md` / `references/subagents.md` / `references/loop.md` / `references/recovery.md` 同步；三档版本号统一 1.1.3。
 - **1.1.2**（2027-01-02）：随三档统一 1.1.2；本档规则无改动（standard 新增「并行提速（平衡）」规则，min / full 不适用）。
 - **1.1.1**（2027-01-02）：补齐显式触发链（三档 SKILL.md 的 description 显式触发口径、「显式触发硬规则」、`done` 路由改为「新需求 / 新问题 → 新阶段 discuss 并落盘」）与「连续跑完一个循环」纪律；full 档 `--version` 等号 / 空格写法统一接受 `X.Y` / `X.Y.Z`，补齐 `--version` 与 `--allow-open-items` 文档；smoke 扩到 300 条断言；三档版本号统一 1.1.1。
 - **1.1.0**（2027-01-01）：原版逐阶段对照审计的 8 条差距全部闭环——新增 `verify-fingerprint` 与 VERIFICATION 内容指纹 stale 重查、`milestone-close --version` 版本化归档与未决项拦截、verify 失败诊断闭环、断点恢复与 UAT 断点续问、重 plan 拦截、PLAN YAML 头与 VALIDATION 测试映射、阶段作废流程；同步修正文档计数与命令漂移；三档版本号统一 1.1.0。
