@@ -703,6 +703,67 @@ group('组 9 standard 提速：并行提速口径只落 standard', () => {
   );
 });
 
+// ---------- group 10: subagent stall guardrail ----------
+group('组 10 子代理防卡：口径落 standard / full，min 不含', () => {
+  const KW_SKILL = [
+    '子代理防卡', '显式超时', 'timeout', '≤180000ms', '默认 120000ms', '不无限等',
+    'run_in_background: true', 'TaskOutput block: true', '正在确认', '服务 / 常驻进程',
+    'TaskOutput block: false', '≤30 秒', 'TaskStop', '问题', '最后一条命令与最后输出',
+    '不重试空等', '不改超时再来一轮', '≥3 分钟', '新文件改动 / 新输出', '按 `task_id` 终止',
+    '同一卡住任务重派 ≤1 次', '主会话接手', 'SUMMARY', 'STATE',
+    '子代理命令守则（防卡住）', '卡住判定与处置（主会话）',
+  ];
+  const KW_SUB = [
+    '子代理命令守则（防卡住）', '命令显式超时', '禁止长等后台任务', '超时即上报',
+    '卡住判定与处置（主会话）', '判定', '处置顺序', '不无期限空等', 'timeout', '≤180000ms',
+    '默认 120000ms', '不无限等', 'run_in_background: true', 'TaskOutput block: true', '正在确认',
+    '服务 / 常驻进程', 'TaskOutput block: false', '≤30 秒', 'TaskStop', '按 `task_id` 终止',
+    '问题', '最后一条命令与最后输出', '不重试空等', '不改超时再来一轮', '≥3 分钟',
+    '新文件改动 / 新输出', '看子代理最后一条动作', '同一卡住任务重派 ≤1 次', '主会话接手', 'SUMMARY', 'STATE',
+  ];
+  const KW_LOOP = [
+    '卡住判定与处置（主会话）', '子代理命令守则（防卡住）', '正在确认', '≥3 分钟',
+    '停后台任务', '收窄重派', '≤1 次', '主会话接手', 'SUMMARY / STATE', '显式超时', '不后台长等',
+  ];
+  const KW_RECOVERY = [
+    '子代理卡住（界面停在「正在确认 `<task_id>` 的状态」）', '子代理命令守则（防卡住）',
+    '卡住判定与处置（主会话）', '最后一条动作', '定位卡在哪条命令', '停掉后台任务', 'TaskStop',
+    '按 `task_id` 终止', '同一卡住任务重派 ≤1 次', '主会话接手', '`SUMMARY` / `STATE`',
+  ];
+  const MIN_MARKERS = ['子代理防卡', '子代理命令守则', '卡住判定与处置', '正在确认', 'TaskStop', 'TaskOutput block', '≤180000ms', '≥3 分钟', '同一卡住任务重派'];
+
+  for (const tier of ['standard', 'full']) {
+    const md = readFileSync(join(SKILL, `gsd-${tier}`, 'SKILL.md'), 'utf8');
+    for (const kw of KW_SKILL) {
+      check(`gsd-${tier} SKILL.md 含「${kw}」`, md.includes(kw));
+    }
+    const stallLines = md.split(/\r?\n/).filter((l) => l.includes('子代理防卡'));
+    check(`gsd-${tier} SKILL.md 含「子代理防卡」条目行`, stallLines.length > 0);
+    check(
+      `gsd-${tier} SKILL.md「子代理防卡」条目行未与「连续跑完一个循环」混行`,
+      stallLines.length > 0 && stallLines.every((l) => !l.includes('连续跑完一个循环')),
+    );
+
+    const subMd = readFileSync(join(SKILL, `gsd-${tier}`, 'references', 'subagents.md'), 'utf8');
+    for (const kw of KW_SUB) {
+      check(`gsd-${tier} references/subagents.md 含「${kw}」`, subMd.includes(kw));
+    }
+    const loopMd = readFileSync(join(SKILL, `gsd-${tier}`, 'references', 'loop.md'), 'utf8');
+    for (const kw of KW_LOOP) {
+      check(`gsd-${tier} references/loop.md 含「${kw}」`, loopMd.includes(kw));
+    }
+    const recoveryMd = readFileSync(join(SKILL, `gsd-${tier}`, 'references', 'recovery.md'), 'utf8');
+    for (const kw of KW_RECOVERY) {
+      check(`gsd-${tier} references/recovery.md 含「${kw}」`, recoveryMd.includes(kw));
+    }
+  }
+
+  const minMd = readFileSync(join(SKILL, 'gsd-min', 'SKILL.md'), 'utf8');
+  for (const m of MIN_MARKERS) {
+    check(`gsd-min SKILL.md 不含「${m}」`, !minMd.includes(m));
+  }
+});
+
 // ---------- cleanup & summary ----------
 for (const d of tmpDirs) {
   try {

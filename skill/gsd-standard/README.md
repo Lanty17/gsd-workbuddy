@@ -51,6 +51,13 @@ node <skill目录>/scripts/gsd.mjs next        --root <项目根> --json
 - **自检并行**：核查维度 ≥2 或验收项 ≥3 时，按维度（验收标准 / CONTEXT 决策 / REQUIREMENTS 覆盖）拆 2~3 个并行只读 Verifier，同一条消息一次派发，主会话合并去重写一份 `XX-VERIFICATION.md`；单一维度小阶段仍派 1 个 Verifier
 - **调研前置**：阶段有外部未知时，进 discuss 先并行派 Researcher（可 `run_in_background: true`），与用户答决策同时进行；无未知不派
 
+## 子代理防卡
+
+子代理命令守则 + 主会话卡住处置；本档与 `gsd-full` 适用，`gsd-min` 不适用：
+
+- **子代理命令守则（防卡住）**：子代理跑命令必须显式超时（`timeout` 参数，建议单条 ≤180000ms、默认 120000ms），不无限等；不得用 `run_in_background: true` 起普通验证命令后再 `TaskOutput block: true` 长等（界面会停在「正在确认 `<task_id>` 的状态」）；只有服务 / 常驻进程才后台，用 `TaskOutput block: false` 短轮询（单次 ≤30 秒）且有界后停掉（`TaskStop` 或按 `task_id` 终止）；命令超时、进程挂住、后台任务不返回 → 立刻停止（杀进程 / `TaskStop`），写进输出的「问题」并附最后一条命令与最后输出；不重试空等、不改超时再来一轮
+- **卡住判定与处置（主会话）**：子代理 ≥3 分钟无新进展（无新文件改动 / 新输出）或界面停在「正在确认 `<task_id>` 的状态」→ 按卡住处理：① 看最后一条动作定位卡在哪条命令 ② 停掉后台任务（`TaskStop` 或按 `task_id` 终止）③ 收窄任务重派（同一卡住任务重派 ≤1 次）或主会话接手 ④ 记入 `SUMMARY` / `STATE`
+
 ## 设计依据
 
 调研与差异对照见项目仓库 `.planning/phases/01-research-and-decide/01-RESEARCH.md`（GSD Core × WorkBuddy 14 维度差异对照）。

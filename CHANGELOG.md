@@ -2,6 +2,24 @@
 
 格式参考 Keep a Changelog；版本号遵循语义化版本。
 
+## 1.1.3 — 2027-01-02
+
+### 新增
+- `gsd-standard` / `gsd-full` 子代理卡住防护（STALL-01）：
+  - 子代理命令守则（防卡住）：命令显式超时（`timeout` 参数，建议单条 ≤180000ms、默认 120000ms），不无限等；不得用 `run_in_background: true` 起普通验证命令后再 `TaskOutput block: true` 长等（界面会停在「正在确认 `<task_id>` 的状态」）；只有服务 / 常驻进程才后台，用 `TaskOutput block: false` 短轮询（单次 ≤30 秒）且有界后停掉（`TaskStop` 或按 `task_id` 终止）；命令超时、进程挂住、后台任务不返回 → 立刻停止（杀进程 / `TaskStop`），写进输出的「问题」并附最后一条命令与最后输出；不重试空等、不改超时再来一轮
+  - 卡住判定与处置（主会话）：子代理 ≥3 分钟无新进展（无新文件改动 / 新输出）或界面停在「正在确认 `<task_id>` 的状态」→ 按卡住处理：① 看最后一条动作定位卡在哪条命令 ② 停掉后台任务（`TaskStop` 或按 `task_id` 终止）③ 收窄任务重派（同一卡住任务重派 ≤1 次）或主会话接手 ④ 记入 `SUMMARY` / `STATE`
+  - 落点：两档 `SKILL.md` 执行纪律「子代理防卡」1 条；`references/subagents.md` 两小节 + 非模板交叉引述；`references/loop.md` §3 与失败回退表；`references/recovery.md` 新故障行；4（full 6）个角色 prompt 模板正文不改；`gsd-min` 规则不改
+- `tests/smoke.mjs` 新增组 10（standard / full 正断言 + `gsd-min` 负断言）+ 组 2 版本断言 → `1.1.3`
+
+### 文档
+- 两档 README 新增「子代理防卡」小节；`docs/USAGE.md` 新增「子代理防卡（standard / full）」与故障速查行；根 `README.md` 补引用句
+
+### 变更
+- 三档版本号统一 `1.1.3`；根 README 中英版本号、两档 README 变更记录同步
+
+### 升级
+- 重跑 `node scripts/install.mjs --profile all`（覆盖安装后新开会话生效）；回归 `node tests/smoke.mjs` 564/564 通过、`node skill/gsd-full/scripts/gsd.mjs audit --root .` exit 0 无 stale
+
 ## 1.1.2 — 2027-01-02
 
 ### 新增

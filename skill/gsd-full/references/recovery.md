@@ -55,7 +55,8 @@
 | `coverage` exit 1 | 需求状态 = 完成但没被 `*-VERIFICATION.md` / `*-UAT.md` 引用 | 补验证引用（重验或把该需求写进 UAT / VERIFICATION 的核查项） |
 | 验收失败 | VERIFICATION 或 UAT 出现 `fail` / 用户「不通过」 | 按 loop.md §4 三步序列修复：① 诊断 Executor 定根因（结论记入 VERIFICATION 证据列）→ ② 回 Plan 写 gap-closure 修复计划 `XX-02-PLAN.md`（只含缺口任务）→ ③ execute 只跑缺口（`--gaps-only` 语义）→ 重验，直到所有核查项 pass 且 UAT 无 fail；UAT 断点续问：`XX-UAT.md` 逐行即断点，跳过已 pass 项从未完成项继续（1 问 = 1 条）；失败记录保留在 UAT 备注，不删改历史 |
 | 验收后只差人工确认 | `verify-collect` 已列出待确认项 | 严格 1 个 `AskUserQuestion` 只对应 1 条验收项，一次 ≤2 条，多条分轮；`uat_mode: "all"` 时才逐条问全部项 |
-| 子代理失败 / 超时 / 跑偏 | 任务过大、prompt 不够自包含、子代理越界 | 缩小任务重派，或主会话接手；核对是否越界改了文件（子代理不应写 `.planning/`，主会话复查改动）；`run_in_background` 用 `TaskOutput` 取结果 |
+| 子代理失败 / 超时 / 跑偏 | 任务过大、prompt 不够自包含、子代理越界 | 缩小任务重派，或主会话接手；核对是否越界改了文件（子代理不应写 `.planning/`，主会话复查改动）；`run_in_background` 只用于服务 / 常驻进程，`TaskOutput block: false` 短轮询（见 `subagents.md`「子代理命令守则（防卡住）」） |
+| 子代理卡住（界面停在「正在确认 `<task_id>` 的状态」） | 子代理命令没显式超时或后台任务长等（见 `subagents.md`「子代理命令守则（防卡住）」） | 按 `subagents.md`「卡住判定与处置（主会话）」：① 看最后一条动作，定位卡在哪条命令 ② 停掉后台任务（`TaskStop` 或按 `task_id` 终止）③ 收窄任务重派（同一卡住任务重派 ≤1 次）或主会话接手 ④ 把卡住原因与处置记入 `SUMMARY` / `STATE` |
 | PlanChecker 用尽 `plan_check_rounds` 仍 fail | 复核结论一直不通过 | 停下列问题给用户，**不进 execute**；按 VALIDATION 问题修 PLAN 后再复核，或调高 `plan_check_rounds`（0–5） |
 | 改已确认决策 | 用户改主意 / 新事实 | 先改 CONTEXT（记修改原因与日期）；影响需求的同步改 REQUIREMENTS，影响范围的改 ROADMAP；再评估受影响任务（回退 / 重做），并重验 |
 | 需求变更 / 新增 | 范围变化 | 先改 REQUIREMENTS / ROADMAP，再评估当前阶段与 PLAN 是否受影响，必要时新增任务重跑门禁 |

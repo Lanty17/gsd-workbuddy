@@ -142,6 +142,7 @@ SKILL.md 自含常规流程（流程路由表 / 门禁摘要 / config 摘要 / �
 - **子代理默认开**：`subagents: true` 时按 `subagents.md` 场景表派；不派的例外要写进产物（PLAN / SUMMARY / VERIFICATION）；子代理不写 `.planning/`，主会话落盘
 - **10 条自检**：PLAN 必须过 10 条计划自检（6 基础 + 4 full）才进 execute；`plan_check: true` 时另需 `XX-VALIDATION.md` 结论 pass
 - **UAT 硬粒度**：1 问 = 1 条验收项，一次最多 2 条，多条分轮；禁止把多条合成一句「是否验收通过」
+- **子代理防卡**：子代理跑命令必须显式超时（`timeout` 参数，建议单条 ≤180000ms、默认 120000ms），不无限等；不得用 `run_in_background: true` 起普通验证命令后再 `TaskOutput block: true` 长等（界面会停在「正在确认 `<task_id>` 的状态」）；只有服务 / 常驻进程才后台，用 `TaskOutput block: false` 短轮询（单次 ≤30 秒）且有界后停掉；命令超时、进程挂住、后台任务不返回 → 立刻停止（杀进程 / `TaskStop`），写进输出的「问题」并附最后一条命令与最后输出，不重试空等、不改超时再来一轮；主会话侧：子代理 ≥3 分钟无新进展（无新文件改动 / 新输出）或界面停在「正在确认 `<task_id>` 的状态」→ 按卡住处理：① 看最后一条动作定位卡在哪条命令 ② 停掉后台任务（`TaskStop` 或按 `task_id` 终止）③ 收窄任务重派（同一卡住任务重派 ≤1 次）或主会话接手 ④ 记入 `SUMMARY` / `STATE`。此条限子代理内部命令（主会话派 Agent 的后台用法照旧）。细则见 `references/subagents.md`「子代理命令守则（防卡住）」「卡住判定与处置（主会话）」
 - 不越界：不做阶段范围外的额外工作；不重写已有文件里无关内容，只改需要改的部分
 - 任务按依赖顺序做；遇到阻塞（缺依赖、需求冲突、门禁用尽仍 fail）立刻停下说明，不硬编
 - 脚本优先：`state-check` / `next` 每步首尾各跑一次；`verify-collect` 取待确认清单；`audit` + `milestone-close` 必跑；需要解析时加 `--json`

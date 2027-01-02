@@ -4,7 +4,7 @@
 
 - **工具**：用 `Agent` 工具派发，参数 `subagent_type: "general-purpose"`；每个子代理独立上下文，看不到主会话聊天记录，所以 prompt 必须自包含。
 - **并行**：同一条消息里发多个 `Agent` 调用 = 并行执行；有依赖的任务等前一结果合并后再派。
-- **后台**：`Agent` 支持 `run_in_background: true`，用 `TaskOutput` 读取结果；长任务（大范围执行、耗时的调研）可用，非必须项。
+- **后台**：`Agent` 支持 `run_in_background: true`，用 `TaskOutput` 读取结果；长任务（大范围执行、耗时的调研）可用，非必须项。（`Agent` 后台可照用；子代理内部跑普通验证命令不得用 `run_in_background: true` 后 `TaskOutput block: true` 长等，见「子代理命令守则（防卡住）」）
 - **无自定义 agent 类型文件**：平台没有「用户自定义 agent 类型」机制，所以 6 个角色靠**本文件的自包含 prompt 模板**定义（角色写在 prompt 里，不是配置）。
 - **产物边界**：子代理**不写 `.planning/`**，只返回结果文本；主会话负责落盘（`XX-RESEARCH.md` / `XX-01-PLAN.md` / `XX-VALIDATION.md` / `XX-01-SUMMARY.md` / `XX-VERIFICATION.md` / `STATE.md` 等）。
 - **工具范围**：`general-purpose` 子代理拥有全部工具，只能靠 prompt 约束「只读 / 只改这些文件 / 不做的事」；主会话收尾必须核查越界。
@@ -18,7 +18,7 @@
 | Plan：阶段有外部未知 / 技术选型 / 多方案比较（`config.research != "off"`） | 派 **Researcher** 子代理写 `XX-RESEARCH.md` | `config.research: "off"`（在 PLAN 注明「调研关闭（config.research=off）」）/ 确实无未知 |
 | Plan：任务 ≥3 或跨 ≥2 个模块 | 派 **Planner** 子代理产 `XX-01-PLAN.md` 草案，主会话自检修订 | 任务 <3 且单文件小改 |
 | Plan 复核：`config.plan_check: true`（默认） | 派 **PlanChecker** 子代理复核，主会话写 `XX-VALIDATION.md`（轮次 ≤ `plan_check_rounds`） | `config.plan_check: false`（写「已关闭」+ 理由）/ 轮数用尽（停下列问题，不进 execute） |
-| Execute：可并行波次（同一波 ≥2 任务、文件不重叠、`config.wave_parallel: true`） | 同一消息并行派多个 **Executor**（长任务可 `run_in_background` + `TaskOutput`） | `wave_parallel: false` / 任务强依赖 / 例外见下 |
+| Execute：可并行波次（同一波 ≥2 任务、文件不重叠、`config.wave_parallel: true`） | 同一消息并行派多个 **Executor**（长任务可 `run_in_background` + `TaskOutput`） | `wave_parallel: false` / 任务强依赖 / 例外见下（子代理内部命令按「子代理命令守则（防卡住）」显式超时、不后台长等） |
 | Execute：单任务大（≥3 文件或 ≥15 分钟） | 派 **Executor** | 需要连续对话上下文调试 |
 | Verify：阶段自检 | 派 **Verifier**（只读、干净上下文） | 改动 <2 个文件且无测试时可主会话自查 |
 | Milestone：语义审计（需求闭环 / 决策落实 / 产物一致） | 派 **Auditor**（只读；至少仍要跑 `audit` 命令） | 阶段很少 / 用户要求快速收尾（仍需 `audit` exit 0） |
@@ -31,8 +31,23 @@
 
 - 按 PLAN 依赖关系分层：互不依赖的任务同层 = 同一波，同一条消息并行派；有依赖的等前一波结果合并后再派。
 - 同波任务的文件范围**不得重叠**；每个 Executor prompt 里写明「只改这些文件」。
-- 长任务可 `run_in_background: true`，之后用 `TaskOutput` 读取；并行数不要超过必要范围，避免相互写同一目录。
+- 长任务可 `run_in_background: true`，之后用 `TaskOutput` 读取（指主会话派 Agent；子代理内部命令按「子代理命令守则（防卡住）」显式超时、不后台长等）；并行数不要超过必要范围，避免相互写同一目录。
 - 每波结束主会话核对：验收是否满足、有无超范围改动、有无写 `.planning/`；确认后再写 `STATE.md` / SUMMARY，再派下一波。
+
+## 子代理命令守则（防卡住）
+
+- **命令显式超时**：子代理跑测试 / 构建 / 脚本等可能久等的命令必须带超时上限（Bash `timeout` 参数，建议单条 ≤180000ms、默认 120000ms），不无限等。
+- **禁止长等后台任务**：子代理内不得用 `run_in_background: true` 起普通验证命令后再 `TaskOutput block: true` 长等（界面会停在「正在确认 `<task_id>` 的状态」）；只有服务 / 常驻进程才后台，用 `TaskOutput block: false` 短轮询（单次 ≤30 秒）且有界后停掉（`TaskStop` 或按 `task_id` 终止）。
+- **超时即上报**：命令超时、进程挂住、后台任务不返回 → 立刻停止（杀进程 / `TaskStop`），写进输出的「问题」并附最后一条命令与最后输出；不重试空等、不改超时再来一轮。
+
+## 卡住判定与处置（主会话）
+
+- **判定**：子代理长时间无新进展（≥3 分钟无新文件改动 / 新输出，或界面停在「正在确认 `<task_id>` 的状态」）按卡住处理，不无期限空等。
+- **处置顺序**：
+  1. 看子代理最后一条动作，定位卡在哪条命令；
+  2. 停掉后台任务（`TaskStop` 或按 `task_id` 终止）；
+  3. 收窄任务重派（同一卡住任务重派 ≤1 次）或主会话接手；
+  4. 把卡住原因与处置记入 `SUMMARY` / `STATE`（`XX-01-SUMMARY.md` / `STATE.md`）。
 
 ## 6 个角色 prompt 模板（复制后填 `<...>`，必须自包含）
 
@@ -177,4 +192,4 @@ Markdown 表格，表头固定：
 2. **落盘**：把结果写成对应产物（`XX-RESEARCH.md` / `XX-01-PLAN.md` / `XX-VALIDATION.md` / `XX-01-SUMMARY.md` / `XX-VERIFICATION.md` / `XX-UAT.md`），按 `../templates/` 结构；子代理输出只是素材，主会话负责整理与署名（如 VALIDATION 的复核人、SUMMARY 的子代理一栏）。
 3. **更新 STATE**：按 `state-and-files.md` 的步骤枚举改「当前步骤 / 已完成 / 下一步」，同时写「更新时间」。
 4. **查越界**：确认子代理都没写 `.planning/`、没改范围外文件；若有越界，回退越界改动、由主会话重写产物，并在 SUMMARY / VERIFICATION 记明。
-5. **失败处理**：子代理失败 / 超时 → 缩小任务重派，或主会话接手并在 SUMMARY 写明；不硬编结果。
+5. **失败处理**：子代理失败 / 超时 → 缩小任务重派，或主会话接手并在 SUMMARY 写明；不硬编结果。子代理卡住（≥3 分钟无新进展或界面停在「正在确认 `<task_id>` 的状态」）→ 按「卡住判定与处置（主会话）」处理。

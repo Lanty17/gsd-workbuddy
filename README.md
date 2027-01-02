@@ -39,6 +39,8 @@
 | 里程碑收尾 | 无 | 无 | `milestone-close` + `MILESTONES.md` + 版本化归档（哨兵排除、未决项拦截，详见 [USAGE §校验脚本](docs/USAGE.md#校验脚本)） |
 | 适用场景 | 小项目、原型、快速迭代、无 Node 常驻环境 | 常规项目、需要子代理与结构化校验 | 长周期、多阶段、需要质量门禁与一致性审计 |
 
+> 子代理防卡（`gsd-standard` / `gsd-full`）：子代理命令必须显式超时（建议单条 ≤180000ms、默认 120000ms），不得用 `run_in_background: true` 起普通验证命令后 `TaskOutput block: true` 长等（界面会停在「正在确认 `<task_id>` 的状态」）；主会话判定卡住（≥3 分钟无新进展）→ 停后台任务 → 收窄重派（≤1 次）或接手。详见 [docs/USAGE.md](docs/USAGE.md)。
+
 ## 目录结构
 
 ```

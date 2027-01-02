@@ -74,10 +74,10 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
 
 1. **断点恢复（进入 execute 先核对）**：逐个 plan 核对阶段目录——`XX-NN-SUMMARY.md` 已存在 → 该 plan **视为已完成**，跳过不重派；有改动（文件已改 / Executor 已跑）但缺 SUMMARY → **safe-resume 三选项门**：a 补写 SUMMARY 后跳过 / b 重派 Executor 续做 / c 回滚重做，三选一必须用户明示，并把选择记入 STATE「关键决策」。
 2. **分波（wave）**：按 PLAN 的依赖关系分层——无依赖的同一层为一波，有依赖的等前一波完成后再派。
-3. **并行执行**：`config.wave_parallel: true`（默认）且同一波 ≥2 个任务、各任务文件范围不重叠 → 在**同一条消息**里并行派多个 **Executor**（prompt 写明「只改这些文件」，模板见 `subagents.md`）。长任务可加 `run_in_background: true`，用 `TaskOutput` 读结果。
+3. **并行执行**：`config.wave_parallel: true`（默认）且同一波 ≥2 个任务、各任务文件范围不重叠 → 在**同一条消息**里并行派多个 **Executor**（prompt 写明「只改这些文件」，模板见 `subagents.md`）。长任务可加 `run_in_background: true`，用 `TaskOutput` 读结果（指主会话派 Agent；子代理内部命令按 `subagents.md`「子代理命令守则（防卡住）」显式超时、不后台长等）。
 4. **单任务 / 串行**：单任务大（≥3 文件或 ≥15 分钟）或不可并行时，逐个派 **Executor**；`wave_parallel: false` 时全部串行。
 5. **例外（主会话自做）**：`config.subagents: false`、资源独占（如单 GPU 训练）、需要连续上下文调试等 → 主会话直接做，并在对应 `XX-01-SUMMARY.md` 的「子代理」一栏写明例外理由。
-6. **每波收尾**：主会话核对子代理返回——验收是否满足、有无范围外改动、有没有写 `.planning/`（子代理不得写）；确认后更新 `STATE.md`「已完成」，再派下一波。
+6. **每波收尾**：主会话核对子代理返回——验收是否满足、有无范围外改动、有没有写 `.planning/`（子代理不得写）；确认后更新 `STATE.md`「已完成」，再派下一波。子代理卡住（≥3 分钟无新进展或界面停在「正在确认 `<task_id>` 的状态」）→ 按 `subagents.md`「卡住判定与处置（主会话）」处理（停后台任务 → 收窄重派 ≤1 次或主会话接手 → 记入 SUMMARY / STATE）。
 7. **commit 建议**：`config.commit: "suggest"`（默认）→ 在每个 `XX-01-SUMMARY.md` 给出建议 commit message（不自动执行）；`"never"` → 不提 commit。
 8. **写 SUMMARY**：每个 plan 一份 `XX-01-SUMMARY.md`（模板 `../templates/SUMMARY.md`）：完成时间、改动文件、子代理（角色 × 任务 / 例外理由）、wave、结果、验收实测、遗留问题、建议 commit message（`commit: "suggest"` 时）。多 plan 时 `XX-02-SUMMARY.md` …
 9. 全部任务完成（或确认阻塞）后更新 `STATE.md`：步骤 → `verify`。
@@ -162,7 +162,7 @@ Phase XX: discuss → plan → execute → verify →（ship，可选）→ 下�
 | `verify-collect` exit 1 | 多为 `XX-VERIFICATION.md` 缺失或表头不符 → 补齐 / 改为 `| 核查项 | 类型 | 方式 | 结果 | 证据 |` 后重跑；exit 2 查路径与 Node 环境 |
 | `audit` exit 1 | 按 problems 列表逐项修：补阶段产物（缺 `XX-UAT.md` 才是 problem；缺 `XX-VERIFICATION.md` 只 warning，不阻断）、修需求状态、把阶段状态改对、修 VERIFICATION 的 fail 项；修完重跑至 exit 0 |
 | `milestone-close` exit 1 | 阶段未全完成或需求未全终态（完成 / 取消）→ 回对应阶段补验收 / 改状态；exit 2 查参数与路径；`--dry-run` 先看差异 |
-| Executor 失败 / 超时 | 缩小任务重派，或主会话接手；边界外改动回滚（不保留越界改动）；在 SUMMARY 记录原因 |
+| Executor 失败 / 超时 / 卡住 | 卡住按 subagents.md「卡住判定与处置（主会话）」处理（停后台任务 → 收窄重派 ≤1 次或主会话接手 → 记入 SUMMARY / STATE）；失败 / 超时缩小任务重派，或主会话接手；边界外改动回滚（不保留越界改动）；在 SUMMARY 记录原因 |
 | 会话中断后重进 execute | 先核对阶段目录：`XX-NN-SUMMARY.md` 已存在 → 该 plan 视为已完成，跳过不重派；有改动但缺 SUMMARY → safe-resume 三选项门（补写 SUMMARY / 重派 Executor / 回滚重做，三选一须用户明示并记 STATE「关键决策」）；详见 recovery.md §2 |
 | 子代理越界（写了 `.planning/` 或改了范围外文件） | 主会话回退越界改动，产物由主会话重写；在 SUMMARY / VERIFICATION 记例外 |
 | 验收发现 `fail` / `gap` | 按 §4 第 2 步三步闭环：① 诊断 Executor 定根因 → ② 写 gap-closure 修复计划 `XX-02-PLAN.md` → ③ execute 只跑缺口（`--gaps-only` 语义）→ 重验 → 重新 UAT |
