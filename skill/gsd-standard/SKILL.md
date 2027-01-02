@@ -1,8 +1,8 @@
 ---
 name: gsd-standard
-description: "GSD 标准工作流（WorkBuddy 适配标准版 gsd-standard）：初始化 → 讨论 → 计划 → 执行 → 验收（可选 Ship），核心循环 + 子代理默认开 + UAT 逐条确认 + 校验脚本三命令（init-check / state-check / next），用 .planning/ 文件跨会话记状态。用户说 gsd-standard、只说「gsd」或「按 GSD 流程」时默认用本档；明确说 gsd-min 或 gsd-full 时改用对应档。普通问答和日常编码任务不要调用。"
-description_zh: "GSD 标准工作流（WorkBuddy 适配标准版 gsd-standard）：初始化 → 讨论 → 计划 → 执行 → 验收（可选 Ship），核心循环 + 子代理默认开 + UAT 逐条确认 + 校验脚本三命令（init-check / state-check / next），用 .planning/ 文件跨会话记状态。用户说 gsd-standard、只说「gsd」或「按 GSD 流程」时默认用本档；明确说 gsd-min 或 gsd-full 时改用对应档。普通问答和日常编码任务不要调用。"
-description_en: "GSD standard workflow adapted for WorkBuddy (skill 'gsd-standard'): init -> discuss -> plan -> execute -> verify (+ optional ship) with .planning/ files for cross-session state; core loop + subagents on by default + item-by-item UAT + three validation script commands (init-check / state-check / next). Use this tier by default when the user says 'gsd-standard' or just 'gsd' / 'the GSD flow'; use gsd-min or gsd-full only when the user explicitly names that tier. Never auto-trigger on ordinary Q&A or daily coding tasks."
+description: "GSD 标准工作流（WorkBuddy 适配标准版 gsd-standard）：初始化 → 讨论 → 计划 → 执行 → 验收（可选 Ship），核心循环 + 子代理默认开 + UAT 逐条确认 + 校验脚本三命令（init-check / state-check / next），用 .planning/ 文件跨会话记状态。用户说 gsd-standard、只说「gsd」或「按 GSD 流程」时默认用本档；明确说 gsd-min 或 gsd-full 时改用对应档。普通问答和日常编码任务不要调用。用户显式 @ 本技能或点选本技能时必须走本 skill：先调用 Skill 工具加载，再按流程执行。"
+description_zh: "GSD 标准工作流（WorkBuddy 适配标准版 gsd-standard）：初始化 → 讨论 → 计划 → 执行 → 验收（可选 Ship），核心循环 + 子代理默认开 + UAT 逐条确认 + 校验脚本三命令（init-check / state-check / next），用 .planning/ 文件跨会话记状态。用户说 gsd-standard、只说「gsd」或「按 GSD 流程」时默认用本档；明确说 gsd-min 或 gsd-full 时改用对应档。普通问答和日常编码任务不要调用。用户显式 @ 本技能或点选本技能时必须走本 skill：先调用 Skill 工具加载，再按流程执行。"
+description_en: "GSD standard workflow adapted for WorkBuddy (skill 'gsd-standard'): init -> discuss -> plan -> execute -> verify (+ optional ship) with .planning/ files for cross-session state; core loop + subagents on by default + item-by-item UAT + three validation script commands (init-check / state-check / next). Use this tier by default when the user says 'gsd-standard' or just 'gsd' / 'the GSD flow'; use gsd-min or gsd-full only when the user explicitly names that tier. Never auto-trigger on ordinary Q&A or daily coding tasks. When the user explicitly @-mentions or selects this skill, you MUST use it: first call the Skill tool to load it, then follow this workflow."
 version: 1.1.0
 display_name: "GSD Standard"
 display_name_en: "GSD Standard"
@@ -14,6 +14,8 @@ visibility: "public"
 > 三档体系：`gsd-min` 更轻（单文件、无脚本）/ 本档 `gsd-standard`（核心循环 + 子代理 + 校验脚本）/ `gsd-full` 更全（质量门禁 + 里程碑）；三档共用 `.planning/` 约定，按需选档。
 
 把 GSD 核心循环落到 WorkBuddy：**初始化 → Discuss → Plan → Execute → Verify**（Ship 可选）。状态全部在项目根目录 `.planning/`，换会话可恢复。
+
+> **显式触发硬规则**：收到用户 `@skill` 引用或显式点选本技能（含点名本档 / 说 gsd）时，第一步必须先调用 `Skill` 工具加载本技能，再跑状态检测（运行 `node scripts/gsd.mjs next --root <项目根>` 或读 `STATE.md`）并按本流程落盘；不得用 `Read` 读 SKILL.md 代替，不得只凭旧上下文直接回答或只口头分析。
 
 本 skill 的全部资源都在本目录下，按需读取：
 
@@ -54,7 +56,7 @@ visibility: "public"
 | `execute` | 按 PLAN 的「执行方式」执行（可并行 / 大任务派子代理，例外写理由）→ 写 `XX-01-SUMMARY.md` → `STATE` 置 `verify` |
 | `verify` | 默认派 Verifier 子代理写 `XX-VERIFICATION.md` 自检 → 用 `AskUserQuestion` 逐条验收：**1 问 = 1 条验收项，一次最多 2 问，禁止合并** → 写 `XX-UAT.md`；全过则更新 `ROADMAP.md` 并进入下一阶段，否则回 Plan / Execute 修 |
 | `ship` | 可选：按 `loop.md` 的 Ship 指引给出 git / PR 建议（不自动执行、无归档步骤——归档属 full 档 milestone 能力） |
-| `done` | 全部阶段完成；可按需给 Ship 指引或总结 |
+| `done` | 全部阶段完成：纯状态查询（问进度 / 总结）直接总结现状；用户提新需求 / 新问题 → 视作新阶段：建 `phases/XX-<slug>/` 阶段目录、`ROADMAP.md` 加一行、`REQUIREMENTS.md` 补条目、`STATE.md` 置 `discuss` 并落盘，再进 discuss（纯状态查询可附 Ship 指引或总结） |
 
 ## 脚本（校验三件套）
 
@@ -83,5 +85,6 @@ node scripts/gsd.mjs next        [--root <项目根>] [--json]
 - **子代理默认开**：PLAN 的「执行方式」必须判定并写理由；阶段 verify 自检默认派 Verifier 子代理；不派的例外要写进产物（规则见 `references/subagents.md`）
 - **UAT 粒度**：一个 `AskUserQuestion` 问题只对应一条验收项，一次最多问 2 条，多条分轮；禁止把多条验收项合成一句「是否验收通过」
 - **内置 caveman 文风**：提问与面向用户的汇报默认先给结论、一句一义、payload 逐字照抄，细则见 `references/caveman.md`
+- **连续跑完一个循环**：一个阶段循环（discuss → plan → execute → verify）内一路跑到底，不在步骤之间停下问「要不要继续」；只有门禁要用户拍板时才停（初始化路线图确认、discuss 的关键决策、plan 复核轮数用尽 / 阻塞 / 需求冲突、verify 的 UAT、Ship 确认）。要问就用 `AskUserQuestion`，问完接着跑，不结束回合等用户说继续；UAT 全过并更新 `ROADMAP.md` / `STATE.md` 才算循环结束，再停下汇报（可建议 `/clear`）。
 - **阶段收尾建议清上下文**：每阶段 verify 全过收尾时，主动建议用户 `/clear` 或新开会话，新会话说「gsd-standard 继续」即可接着上一步做（STATE 十几秒接上）；主会话历史越厚，每请求的上下文开销越大，不要在一个会话里连跑多个阶段
 - 默认中文输出；文件名与字段名沿用本 skill 约定，不改名

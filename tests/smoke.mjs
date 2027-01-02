@@ -182,6 +182,9 @@ group('组 2 frontmatter：必填键 / 版本 / 档位区分', () => {
     check(`gsd-${tier} description_zh 提普通问答不调用`, fm.description_zh.includes('普通问答'));
     check(`gsd-${tier} description_en 含 auto-trigger 否定`, /never auto-trigger/i.test(fm.description_en));
     check(`gsd-${tier} description_zh 含自身档位名`, fm.description_zh.includes(`gsd-${tier}`));
+    check(`gsd-${tier} description_zh 含显式触发口径`, fm.description_zh.includes('用户显式 @ 本技能或点选本技能时必须走本 skill') && fm.description_zh.includes('先调用 Skill 工具加载'));
+    check(`gsd-${tier} description === description_zh`, fm.description === fm.description_zh);
+    check(`gsd-${tier} description_en 含显式触发口径`, fm.description_en.includes('first call the Skill tool to load it'));
   }
   const minFm = readSkillFrontmatter('min').fm;
   const stdFm = readSkillFrontmatter('standard').fm;
@@ -199,8 +202,8 @@ group('组 3 gsd-min：单文件约束与内容要点', () => {
   }
   const md = readFileSync(join(dir, 'SKILL.md'), 'utf8');
   const lines = md.split(/\r?\n/).length;
-  check('gsd-min 行数 160–220', lines >= 160 && lines <= 220, `实际 ${lines}`);
-  for (const kw of ['初始化', 'discuss', 'plan', 'execute', 'verify', '4 条自检', '1 问 = 1 条', 'AskUserQuestion', '恢复', 'gsd-standard', 'gsd-full', 'git commit']) {
+  check('gsd-min 行数 160–230', lines >= 160 && lines <= 230, `实际 ${lines}`);
+  for (const kw of ['初始化', 'discuss', 'plan', 'execute', 'verify', '4 条自检', '1 问 = 1 条', 'AskUserQuestion', '恢复', 'gsd-standard', 'gsd-full', 'git commit', '显式触发硬规则']) {
     check(`gsd-min 含关键词「${kw}」`, md.includes(kw));
   }
 });
@@ -555,6 +558,68 @@ group('组 6 install.mjs：dry-run 不写盘 / 参数校验', () => {
   eq('install 未知 profile = 2', runNode(INST, ['--profile', 'nope']).code, 2);
   eq('install 未知选项 = 2', runNode(INST, ['--bogus']).code, 2);
   eq('install --help = 0', runNode(INST, ['--help']).code, 0);
+});
+
+// ---------- group 7: explicit trigger chain ----------
+group('组 7 显式触发链：硬规则与 done 路由三档一致', () => {
+  const COMMON = [
+    '显式触发硬规则',
+    '第一步必须先调用 `Skill` 工具',
+    '不得用 `Read` 读 SKILL.md 代替',
+    '不得只凭旧上下文直接回答或只口头分析',
+    '纯状态查询',
+    '新需求 / 新问题',
+    '视作新阶段',
+    '`phases/XX-<slug>/` 阶段目录',
+    '`ROADMAP.md` 加一行',
+    '`REQUIREMENTS.md` 补条目',
+    '`STATE.md` 置 `discuss` 并落盘',
+    '再进 discuss',
+  ];
+  for (const tier of ['min', 'standard', 'full']) {
+    const md = readFileSync(join(SKILL, `gsd-${tier}`, 'SKILL.md'), 'utf8');
+    for (const kw of COMMON) {
+      check(`gsd-${tier} 含「${kw}」`, md.includes(kw));
+    }
+    if (tier === 'min') {
+      check('gsd-min 硬规则状态检测口径', md.includes('读 `.planning/STATE.md` 核对现状'));
+    } else {
+      check(`gsd-${tier} 硬规则状态检测口径`, md.includes('运行 `node scripts/gsd.mjs next --root <项目根>` 或读 `STATE.md`'));
+    }
+  }
+});
+
+// ---------- group 8: loop continuity ----------
+group('组 8 循环连续性：三档纪律逐字一致', () => {
+  const COMMON = [
+    '连续跑完一个循环',
+    '一个阶段循环（discuss → plan → execute → verify）内一路跑到底',
+    '不在步骤之间停下问「要不要继续」',
+    '只有门禁要用户拍板时才停',
+    '初始化路线图确认',
+    'discuss 的关键决策',
+    'plan 复核轮数用尽 / 阻塞 / 需求冲突',
+    'verify 的 UAT',
+    'Ship 确认',
+    '`AskUserQuestion`',
+    '问完接着跑，不结束回合等用户说继续',
+    'UAT 全过并更新 `ROADMAP.md` / `STATE.md` 才算循环结束',
+    '再停下汇报（可建议 `/clear`）',
+  ];
+  const ruleLines = {};
+  for (const tier of ['min', 'standard', 'full']) {
+    const md = readFileSync(join(SKILL, `gsd-${tier}`, 'SKILL.md'), 'utf8');
+    for (const kw of COMMON) {
+      check(`gsd-${tier} 含「${kw}」`, md.includes(kw));
+    }
+    ruleLines[tier] = md.split(/\r?\n/).find((l) => l.includes('连续跑完一个循环')) || '';
+  }
+  const { min, standard, full } = ruleLines;
+  check(
+    '三档「连续跑完一个循环」条目逐字一致',
+    Boolean(min) && Boolean(standard) && Boolean(full) && min === standard && standard === full,
+    `min=${min.length}字 standard=${standard.length}字 full=${full.length}字`,
+  );
 });
 
 // ---------- cleanup & summary ----------

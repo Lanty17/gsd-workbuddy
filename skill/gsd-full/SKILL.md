@@ -1,8 +1,8 @@
 ---
 name: gsd-full
-description: "GSD 全量版（WorkBuddy 适配全量档）：初始化 → 讨论 → 计划 → 执行 → 验收 →（可选 Ship）→ 里程碑收尾，核心循环 + 子代理全员（Researcher / Planner / PlanChecker / Executor / Verifier / Auditor）+ RESEARCH 门禁 + PlanChecker 复核写 VALIDATION + wave 并行执行 + 覆盖感知验收 + config.json 9 键 + 里程碑归档（MILESTONES.md / archive）+ 10 命令校验脚本（init-check / state-check / next / config-check / coverage / verify-collect / verify-fingerprint / audit / health / milestone-close），用 .planning/ 文件跨会话记状态。仅当用户明确说 gsd-full /「GSD 全量流程」时使用；用户说 gsd-min 或「极简 GSD」时用极简档，说 gsd-standard /「GSD 标准流程」/ 只说「gsd」时用标准档。普通问答和日常编码任务不要调用。"
-description_zh: "GSD 全量版（WorkBuddy 适配全量档）：初始化 → 讨论 → 计划 → 执行 → 验收 →（可选 Ship）→ 里程碑收尾，核心循环 + 子代理全员（Researcher / Planner / PlanChecker / Executor / Verifier / Auditor）+ RESEARCH 门禁 + PlanChecker 复核写 VALIDATION + wave 并行执行 + 覆盖感知验收 + config.json 9 键 + 里程碑归档（MILESTONES.md / archive）+ 10 命令校验脚本（init-check / state-check / next / config-check / coverage / verify-collect / verify-fingerprint / audit / health / milestone-close），用 .planning/ 文件跨会话记状态。仅当用户明确说 gsd-full /「GSD 全量流程」时使用；用户说 gsd-min 或「极简 GSD」时用极简档，说 gsd-standard /「GSD 标准流程」/ 只说「gsd」时用标准档。普通问答和日常编码任务不要调用。"
-description_en: "GSD full workflow adapted for WorkBuddy: init -> discuss -> plan -> execute -> verify -> (optional) ship -> milestone close; core loop + all six subagent roles (Researcher / Planner / PlanChecker / Executor / Verifier / Auditor) + RESEARCH gate + PlanChecker review writing VALIDATION + wave-parallel execution + coverage-aware acceptance + config.json (9 keys) + milestone archiving (MILESTONES.md / archive) + ten validation script commands (init-check / state-check / next / config-check / coverage / verify-collect / verify-fingerprint / audit / health / milestone-close), with .planning/ files for cross-session state. Use ONLY when the user explicitly says gsd-full / 'GSD full flow'; if the user says gsd-min / 'minimal GSD' use the minimal tier, and if they say gsd-standard / 'GSD standard flow' / just 'gsd' use the standard tier. Never auto-trigger on ordinary Q&A or daily coding tasks."
+description: "GSD 全量版（WorkBuddy 适配全量档）：初始化 → 讨论 → 计划 → 执行 → 验收 →（可选 Ship）→ 里程碑收尾，核心循环 + 子代理全员（Researcher / Planner / PlanChecker / Executor / Verifier / Auditor）+ RESEARCH 门禁 + PlanChecker 复核写 VALIDATION + wave 并行执行 + 覆盖感知验收 + config.json 9 键 + 里程碑归档（MILESTONES.md / archive）+ 10 命令校验脚本（init-check / state-check / next / config-check / coverage / verify-collect / verify-fingerprint / audit / health / milestone-close），用 .planning/ 文件跨会话记状态。仅当用户明确说 gsd-full /「GSD 全量流程」时使用；用户说 gsd-min 或「极简 GSD」时用极简档，说 gsd-standard /「GSD 标准流程」/ 只说「gsd」时用标准档。普通问答和日常编码任务不要调用。用户显式 @ 本技能或点选本技能时必须走本 skill：先调用 Skill 工具加载，再按流程执行。"
+description_zh: "GSD 全量版（WorkBuddy 适配全量档）：初始化 → 讨论 → 计划 → 执行 → 验收 →（可选 Ship）→ 里程碑收尾，核心循环 + 子代理全员（Researcher / Planner / PlanChecker / Executor / Verifier / Auditor）+ RESEARCH 门禁 + PlanChecker 复核写 VALIDATION + wave 并行执行 + 覆盖感知验收 + config.json 9 键 + 里程碑归档（MILESTONES.md / archive）+ 10 命令校验脚本（init-check / state-check / next / config-check / coverage / verify-collect / verify-fingerprint / audit / health / milestone-close），用 .planning/ 文件跨会话记状态。仅当用户明确说 gsd-full /「GSD 全量流程」时使用；用户说 gsd-min 或「极简 GSD」时用极简档，说 gsd-standard /「GSD 标准流程」/ 只说「gsd」时用标准档。普通问答和日常编码任务不要调用。用户显式 @ 本技能或点选本技能时必须走本 skill：先调用 Skill 工具加载，再按流程执行。"
+description_en: "GSD full workflow adapted for WorkBuddy: init -> discuss -> plan -> execute -> verify -> (optional) ship -> milestone close; core loop + all six subagent roles (Researcher / Planner / PlanChecker / Executor / Verifier / Auditor) + RESEARCH gate + PlanChecker review writing VALIDATION + wave-parallel execution + coverage-aware acceptance + config.json (9 keys) + milestone archiving (MILESTONES.md / archive) + ten validation script commands (init-check / state-check / next / config-check / coverage / verify-collect / verify-fingerprint / audit / health / milestone-close), with .planning/ files for cross-session state. Use ONLY when the user explicitly says gsd-full / 'GSD full flow'; if the user says gsd-min / 'minimal GSD' use the minimal tier, and if they say gsd-standard / 'GSD standard flow' / just 'gsd' use the standard tier. Never auto-trigger on ordinary Q&A or daily coding tasks. When the user explicitly @-mentions or selects this skill, you MUST use it: first call the Skill tool to load it, then follow this workflow."
 version: 1.1.0
 display_name: "GSD Full"
 display_name_en: "GSD Full"
@@ -14,6 +14,8 @@ visibility: "public"
 > 三档体系：`gsd-min` 极简（单文件、无脚本）/ `gsd-standard` 标准（核心循环 + 子代理 + 3 命令脚本）/ **本档 `gsd-full`** 全量（质量门禁 + config + 里程碑）；三档共用 `.planning/` 约定，可换档继续。
 
 把 GSD 核心循环配上质量门禁落到 WorkBuddy：**初始化 → Discuss → Plan → Execute → Verify**（Ship 可选）→ **Milestone**。状态全部在项目根目录 `.planning/`，换会话可恢复。
+
+> **显式触发硬规则**：收到用户 `@skill` 引用或显式点选本技能（含点名本档 / 说 gsd）时，第一步必须先调用 `Skill` 工具加载本技能，再跑状态检测（运行 `node scripts/gsd.mjs next --root <项目根>` 或读 `STATE.md`）并按本流程落盘；不得用 `Read` 读 SKILL.md 代替，不得只凭旧上下文直接回答或只口头分析。
 
 本 skill 的全部资源都在本目录下，按需读取：
 
@@ -58,7 +60,7 @@ STATE 步骤枚举：`discuss | plan | execute | verify | ship | milestone | don
 | `verify` | 派 **Verifier**（只读、干净上下文）写 `XX-VERIFICATION.md`（列：核查项 / 类型 / 方式 auto 或 human / 结果 / 证据）；跑 `verify-collect` 取待确认清单；`uat_mode: "coverage-aware"` → 只把 `方式=human` 或 `结果!=pass` 的项交用户；`all` → 全部验收项；UAT 仍 **1 问 = 1 条**、一次 ≤2 条 | `XX-VERIFICATION.md`、`XX-UAT.md` | 所有核查项 pass；UAT 无 fail；否则回 Plan / Execute |
 | `ship`（可选） | 检查 `git status --short` / `git diff --stat`，核对与 SUMMARY 一致；给分支名、commit message、PR 标题 / 正文模板；`gh` 可用时给 `gh pr create` 示例（或用 GitHub 连接器建 PR），**用户确认后才执行**；完成后有下一阶段 → `discuss`，否则 → `milestone` | 建议文本（可记入 SUMMARY / UAT 备注） | 用户确认 |
 | `milestone` | ① 派 **Auditor**（可选，语义审计；至少运行 `audit`）；② `audit` 无 problems；③ `milestone-close` 写 `MILESTONES.md`（`config.archive_on_milestone_close: true` 时自动归档，等价 `--archive`；用户要求归档也可显式加 `--archive`，归档 `phases/` → `archive/milestone-<日期或版本>/`（`--version <X.Y|X.Y.Z>` 可版本化；未决项默认拦截、`--allow-open-items` 放行）；归档后 `audit` / `coverage` / `state-check` / `health` / `verify-collect` / `next` 仍同时扫描 `archive/`）；④ 更新 STATE → `done`（或开新里程碑 `discuss`） | `MILESTONES.md`（+ 归档目录） | `audit` exit 0；`milestone-close` exit 0 |
-| `done` | 全部完成；可给最终 Ship 总结 / `health` 概览 | — | — |
+| `done` | 全部阶段完成：纯状态查询（问进度 / 总结）直接总结现状；用户提新需求 / 新问题 → 视作新阶段：建 `phases/XX-<slug>/` 阶段目录、`ROADMAP.md` 加一行、`REQUIREMENTS.md` 补条目、`STATE.md` 置 `discuss` 并落盘，再进 discuss（纯状态查询可附最终 Ship 指引或 `health` 概览） | — | — |
 
 ## full 专属门禁摘要
 
@@ -141,5 +143,6 @@ SKILL.md 自含常规流程（流程路由表 / 门禁摘要 / config 摘要 / �
 - 不越界：不做阶段范围外的额外工作；不重写已有文件里无关内容，只改需要改的部分
 - 任务按依赖顺序做；遇到阻塞（缺依赖、需求冲突、门禁用尽仍 fail）立刻停下说明，不硬编
 - 脚本优先：`state-check` / `next` 每步首尾各跑一次；`verify-collect` 取待确认清单；`audit` + `milestone-close` 必跑；需要解析时加 `--json`
+- **连续跑完一个循环**：一个阶段循环（discuss → plan → execute → verify）内一路跑到底，不在步骤之间停下问「要不要继续」；只有门禁要用户拍板时才停（初始化路线图确认、discuss 的关键决策、plan 复核轮数用尽 / 阻塞 / 需求冲突、verify 的 UAT、Ship 确认）。要问就用 `AskUserQuestion`，问完接着跑，不结束回合等用户说继续；UAT 全过并更新 `ROADMAP.md` / `STATE.md` 才算循环结束，再停下汇报（可建议 `/clear`）。
 - **阶段收尾建议清上下文**：每阶段 verify 全过收尾时，主动建议用户 `/clear` 或新开会话，新会话说「gsd-full 继续」即可接着上一步做；主会话历史越厚，每请求的上下文开销越大，不要在一个会话里连跑多个阶段
 - 默认中文输出；文件名与字段名沿用本 skill 约定，不改名

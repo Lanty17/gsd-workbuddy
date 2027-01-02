@@ -19,7 +19,7 @@ cp -r skill/gsd-full ~/.workbuddy/skills/gsd-full
 Copy-Item -Recurse skill\gsd-full "$env:USERPROFILE\.workbuddy\skills\gsd-full"
 ```
 
-安装后新开一个会话，即可通过 skill 名 `gsd-full` 触发。**仅当用户明确说 `gsd-full` /「GSD 全量流程」时使用**；说 `gsd-min` 用极简档，说 `gsd-standard` /「GSD 标准流程」/ 只说「gsd」用标准档；普通问答和日常编码任务不要调用。
+安装后新开一个会话，即可通过 skill 名 `gsd-full` 触发。**仅当用户明确说 `gsd-full` /「GSD 全量流程」时使用**；说 `gsd-min` 用极简档，说 `gsd-standard` /「GSD 标准流程」/ 只说「gsd」用标准档；普通问答和日常编码任务不要调用。显式 @skill 或点选本技能后，助手第一步先调用 `Skill` 工具加载本技能再按流程执行；`done` 状态下提新需求 / 新问题视作新阶段，进 discuss 并落盘。一个阶段循环内（discuss → plan → execute → verify）一路跑到底，不在步骤之间停下问「要不要继续」；只在门禁要用户拍板时用 `AskUserQuestion` 提问。
 
 三档独立、可同时安装到 `~/.workbuddy/skills/`，互不覆盖（分属 `gsd-min` / `gsd-standard` / `gsd-full` 三个目录）。
 

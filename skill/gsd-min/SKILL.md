@@ -1,8 +1,8 @@
 ---
 name: gsd-min
-description: "GSD 极简版：初始化 → discuss → plan → execute → verify 四步核心循环，用 .planning/ 文件跨会话记状态；最小产物约定全部内嵌（根四件套骨架、CONTEXT / PLAN / SUMMARY / UAT 骨架、STATE 字段与 UAT 规则），无脚本、无 references。仅当用户明确说 gsd-min / 「极简 GSD」/「GSD 极简流程」时使用；普通问答和日常编码任务不要调用；用户说「gsd」或「gsd-standard」时用标准档，说「gsd-full」时用全量档。"
-description_zh: "GSD 极简版：初始化 → discuss → plan → execute → verify 四步核心循环，用 .planning/ 文件跨会话记状态；最小产物约定全部内嵌（根四件套骨架、CONTEXT / PLAN / SUMMARY / UAT 骨架、STATE 字段与 UAT 规则），无脚本、无 references。仅当用户明确说 gsd-min / 「极简 GSD」/「GSD 极简流程」时使用；普通问答和日常编码任务不要调用；用户说「gsd」或「gsd-standard」时用标准档，说「gsd-full」时用全量档。"
-description_en: "Minimal GSD: init -> discuss -> plan -> execute -> verify core loop with .planning/ files for cross-session state. All minimal artifact conventions (root four files, CONTEXT / PLAN / SUMMARY / UAT skeletons, STATE fields, UAT rules) are embedded; no scripts and no references. Use ONLY when the user explicitly says gsd-min / 'minimal GSD' / 'GSD minimal flow'; never auto-trigger on ordinary Q&A or coding tasks. If the user says 'gsd' or 'gsd-standard' use the standard tier; for 'gsd-full' use the full tier."
+description: "GSD 极简版：初始化 → discuss → plan → execute → verify 四步核心循环，用 .planning/ 文件跨会话记状态；最小产物约定全部内嵌（根四件套骨架、CONTEXT / PLAN / SUMMARY / UAT 骨架、STATE 字段与 UAT 规则），无脚本、无 references。仅当用户明确说 gsd-min / 「极简 GSD」/「GSD 极简流程」时使用；普通问答和日常编码任务不要调用；用户说「gsd」或「gsd-standard」时用标准档，说「gsd-full」时用全量档。用户显式 @ 本技能或点选本技能时必须走本 skill：先调用 Skill 工具加载，再按流程执行。"
+description_zh: "GSD 极简版：初始化 → discuss → plan → execute → verify 四步核心循环，用 .planning/ 文件跨会话记状态；最小产物约定全部内嵌（根四件套骨架、CONTEXT / PLAN / SUMMARY / UAT 骨架、STATE 字段与 UAT 规则），无脚本、无 references。仅当用户明确说 gsd-min / 「极简 GSD」/「GSD 极简流程」时使用；普通问答和日常编码任务不要调用；用户说「gsd」或「gsd-standard」时用标准档，说「gsd-full」时用全量档。用户显式 @ 本技能或点选本技能时必须走本 skill：先调用 Skill 工具加载，再按流程执行。"
+description_en: "Minimal GSD: init -> discuss -> plan -> execute -> verify core loop with .planning/ files for cross-session state. All minimal artifact conventions (root four files, CONTEXT / PLAN / SUMMARY / UAT skeletons, STATE fields, UAT rules) are embedded; no scripts and no references. Use ONLY when the user explicitly says gsd-min / 'minimal GSD' / 'GSD minimal flow'; never auto-trigger on ordinary Q&A or coding tasks. If the user says 'gsd' or 'gsd-standard' use the standard tier; for 'gsd-full' use the full tier. When the user explicitly @-mentions or selects this skill, you MUST use it: first call the Skill tool to load it, then follow this workflow."
 version: 1.1.0
 display_name: "GSD Min"
 display_name_en: "GSD Min"
@@ -12,6 +12,8 @@ visibility: "public"
 # GSD Min（极简 GSD）
 
 把 GSD 核心循环压进一个文件：**初始化 → discuss → plan → execute → verify**。状态全部写在项目根 `.planning/`，换会话可恢复。本技能**自包含**：不引用任何外部文件、模板或脚本，所有约定都写在下文。
+
+> **显式触发硬规则**：收到用户 `@skill` 引用或显式点选本技能（含点名本档 / 说 gsd）时，第一步必须先调用 `Skill` 工具加载本技能，再跑状态检测（读 `.planning/STATE.md` 核对现状）并按本流程落盘；不得用 `Read` 读 SKILL.md 代替，不得只凭旧上下文直接回答或只口头分析。
 
 ## 1. 定位与适用边界
 
@@ -203,6 +205,7 @@ visibility: "public"
 2. 核对磁盘产物：当前阶段目录应有文件是否在、`已完成` 是否与磁盘一致、下一步要写的文件是否缺失。
 3. 有出入先对齐（以磁盘实际为准，把差异写回 STATE）。
 4. 按当前步骤接着做（对照 §4）；用户要暂停时，把交接信息写进 `STATE.md`（当前阶段 / 步骤、下一步、未决问题、进行中任务）。
+5. **当前步骤为 `done`**：纯状态查询（问进度 / 总结）直接总结现状；用户提新需求 / 新问题 → 视作新阶段：建 `phases/XX-<slug>/` 阶段目录、`ROADMAP.md` 加一行、`REQUIREMENTS.md` 补条目、`STATE.md` 置 `discuss` 并落盘，再进 discuss。
 
 ## 8. 纪律
 
@@ -211,6 +214,7 @@ visibility: "public"
 - **不越界**：只改 PLAN 列出的文件，不顺手重写无关内容。
 - **任务大可自派子代理**（非强制）：WorkBuddy 用 `Agent`、`subagent_type: "general-purpose"`，prompt 自包含；子代理不写 `.planning/`，由主会话落盘。
 - **产物落盘**：每步结束把结论写进对应文件并更新 `STATE.md`，不留在聊天里。
+- **连续跑完一个循环**：一个阶段循环（discuss → plan → execute → verify）内一路跑到底，不在步骤之间停下问「要不要继续」；只有门禁要用户拍板时才停（初始化路线图确认、discuss 的关键决策、plan 复核轮数用尽 / 阻塞 / 需求冲突、verify 的 UAT、Ship 确认）。要问就用 `AskUserQuestion`，问完接着跑，不结束回合等用户说继续；UAT 全过并更新 `ROADMAP.md` / `STATE.md` 才算循环结束，再停下汇报（可建议 `/clear`）。
 - **阶段收尾建议清上下文**：每阶段 verify 通过后，主动建议用户 `/clear` 或新开会话，新会话说「gsd-standard 继续」（按所用档位）即可接着上一步做；主会话历史越厚，每请求的上下文开销越大。
 - 遇阻塞（缺依赖、需求冲突）立刻停下说明，不硬编；默认中文输出，文件名与字段名沿用本文约定，不改名。
 

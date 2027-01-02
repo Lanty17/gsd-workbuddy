@@ -9,7 +9,7 @@ cp -r skill/gsd-standard ~/.workbuddy/skills/gsd-standard
 Copy-Item -Recurse skill\gsd-standard "$env:USERPROFILE\.workbuddy\skills\gsd-standard"
 ```
 
-安装后新开一个会话，即可通过 skill 名 `gsd-standard` 触发（用户只说「gsd」或「按 GSD 流程」时默认用本档；另有 `gsd-min` / `gsd-full` 两档，明确说出档名时才用对应档；普通问答和日常编码任务不要调用）。
+安装后新开一个会话，即可通过 skill 名 `gsd-standard` 触发（用户只说「gsd」或「按 GSD 流程」时默认用本档；另有 `gsd-min` / `gsd-full` 两档，明确说出档名时才用对应档；普通问答和日常编码任务不要调用）。显式 @skill 或点选本技能后，助手第一步先调用 `Skill` 工具加载本技能再按流程执行；`done` 状态下提新需求 / 新问题视作新阶段，进 discuss 并落盘。一个阶段循环内（discuss → plan → execute → verify）一路跑到底，不在步骤之间停下问「要不要继续」；只在门禁要用户拍板时用 `AskUserQuestion` 提问。
 
 ## 目录
 

@@ -2,6 +2,21 @@
 
 格式参考 Keep a Changelog；版本号遵循语义化版本。
 
+## 未发布
+
+### 修复
+- 显式 @skill 触发链：三档 SKILL.md 的 `description` / `description_zh` / `description_en` 补「显式 @ / 点选本技能时必须先调用 `Skill` 工具加载并走本流程」口径
+- 三档 SKILL.md 新增「显式触发硬规则」：显式触发时第一步先调用 `Skill` 工具加载，再跑状态检测并按流程落盘（不得用 `Read` 读 SKILL.md 代替、不得只凭旧上下文回答）
+- 三档 SKILL.md 的 `done` 路由改为：纯状态查询直接总结；用户提新需求 / 新问题 → 视作新阶段（建阶段目录、ROADMAP 加行、REQUIREMENTS 补条目、STATE 置 `discuss` 并落盘），再进 discuss
+- `tests/smoke.mjs` 新增显式触发口径与 `done` 路由回归断言；`gsd-min` 行数上限由 160–220 放宽为 160–230；新增组 8 循环连续性断言
+- 三档 SKILL.md 新增「连续跑完一个循环」纪律：discuss → plan → execute → verify 一路跑到底，不在步骤之间停下问「要不要继续」；只在门禁要用户拍板时用 `AskUserQuestion` 提问，UAT 全过并更新 ROADMAP / STATE 才收尾
+
+### 文档
+- 根 README、docs/USAGE.md、gsd-standard / gsd-full README 同步显式触发与 `done` 新阶段说明
+- 根 README、docs/USAGE.md、gsd-standard / gsd-full README 同步「连续跑完一个循环」说明
+
+> 版本号仍 1.1.0，未发布。
+
 ## 1.1.0 — 2027-01-01
 ### 新增
 - gsd-full 新增 `verify-fingerprint` 命令与 VERIFICATION 内容指纹；`audit` / `verify-collect` 接入 stale 重查（验收后文件变更报 stale）；`milestone-close --version` 版本化归档目录、哨兵目录排除、未决项审计

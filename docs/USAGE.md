@@ -1,6 +1,6 @@
 # GSD 三档使用手册（USAGE）
 
-适用于三个独立 skill：**`gsd-min`**（极简）/ **`gsd-standard`**（标准，默认档）/ **`gsd-full`**（全量）。三档共用同一套 `.planning/` 约定，**任何一档建立的 `.planning/` 都能直接换档继续，无需迁移**；三档均不自动触发，只由用户显式点档调用，只说「gsd」默认走标准档。平台组件级适配结论见 [COMPONENTS.md](COMPONENTS.md)。
+适用于三个独立 skill：**`gsd-min`**（极简）/ **`gsd-standard`**（标准，默认档）/ **`gsd-full`**（全量）。三档共用同一套 `.planning/` 约定，**任何一档建立的 `.planning/` 都能直接换档继续，无需迁移**；三档均不自动触发，只由用户显式点档调用，只说「gsd」默认走标准档。显式 @skill 或点选技能后，助手先调用 `Skill` 工具加载对应档再按流程落盘；一个阶段循环内（discuss → plan → execute → verify）一路跑到底，不在步骤之间停下问「要不要继续」；只在门禁要用户拍板时用 `AskUserQuestion` 提问。平台组件级适配结论见 [COMPONENTS.md](COMPONENTS.md)。
 
 ## 三档怎么选
 
@@ -16,6 +16,7 @@
 | 说 `gsd-standard` / 只说「gsd」或「按 GSD 流程」 | `gsd-standard`（默认） |
 | 明确说 `gsd-full` / 「GSD 全量流程」 | 仅 `gsd-full` |
 | 普通问答、日常编码、单次小修 | 三档均不自动触发 |
+| 显式 @skill / 点选技能，或助手处于 done 且用户提新需求 / 新问题 | 先调用 Skill 工具加载对应档；done 时视作新阶段：建阶段目录、ROADMAP 加行、REQUIREMENTS 补条目、STATE 置 discuss 并落盘，再进 discuss |
 
 ## 目录
 

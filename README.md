@@ -29,7 +29,7 @@
 
 | 维度 | `gsd-min`（极简） | `gsd-standard`（标准） | `gsd-full`（全量） |
 |---|---|---|---|
-| 文件数 | 1（`SKILL.md`，219 行） | 18 | 24 |
+| 文件数 | 1（`SKILL.md`，223 行） | 18 | 24 |
 | 流程 | 初始化 → discuss → plan → execute → verify（四步循环） | 同左 + 可选 ship | 同左 + 可选 ship + `milestone` |
 | references / templates | 无（最小骨架内嵌） | references ×5 / templates ×10 | references ×7 / templates ×14 |
 | 子代理 | 不强制（主会话默认，任务大可自派） | 默认开（Researcher / Planner / Executor / Verifier，例外留痕） | 全角色（+ PlanChecker / Auditor）+ wave 并行 + 后台可选 |
@@ -100,7 +100,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.workbuddy\skills" | Out-N
 
 ## 快速开始
 
-在任意项目里对助手说（显式触发，不会对日常任务自动生效）：
+在任意项目里对助手说（显式触发：输入 `@` 选技能或直接说档名 /「gsd」；不会对日常任务自动生效。显式触发后助手第一步先调用 `Skill` 工具加载技能再按流程落盘；`done` 状态下提新需求 / 新问题会开新阶段进 discuss；一个阶段循环内一路跑到底，不在步骤之间停下问「要不要继续」，只在门禁要用户拍板时用 `AskUserQuestion` 提问）：
 
 ```
 用 gsd-min 帮我做个 <小项目>          # 极简档：单文件、四步循环
